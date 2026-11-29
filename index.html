@@ -1750,7 +1750,7 @@ html[data-preset=orman] .sidenav .sn-brand,html[data-preset=orman] .sidenav .sn-
     <div class="f" id="curField"><label for="fCurrent">Kaldığım sayfa (ayraç)</label><input id="fCurrent" type="number" min="0" placeholder="ör. 87"></div>
     <div class="f" id="fileField" hidden>
       <label for="fFile">PDF dosyası</label>
-      <input id="fFile" type="file" accept="application/pdf,.pdf,application/epub+zip,.epub">
+      <input id="fFile" type="file" accept="application/pdf,.pdf,application/epub+zip,.epub,.cbz,.cbr,application/vnd.comicbook+zip,application/vnd.comicbook-rar">
       <span class="exp hint" id="fileHint">20 MB'tan büyük dosyalar otomatik olarak parçalara bölünür.</span>
     </div>
     <div class="f" id="ftField" hidden><label>Dosya türü</label><div class="seg" id="fFT"><button type="button" data-ft="pdf">PDF</button><button type="button" data-ft="epub">EPUB</button></div><span class="exp hint">EPUB kitabın PDF rafında görünüyorsa EPUB'u seçip kaydet.</span></div>
@@ -1809,7 +1809,7 @@ html[data-preset=orman] .sidenav .sn-brand,html[data-preset=orman] .sidenav .sn-
     <p class="exp hint" style="font-size:14px;margin:0">Kütüphane klasörünü seç. Alt klasör adları raf olur (ör. Distopya, Romantik), daha alttakiler seri etiketi olur. Ad ve yazar dosya adından, kapak ve sayfa sayısı PDF'in kendisinden alınır. Rafta zaten olan dosyalar atlanır, böylece klasöre yeni kitap ekledikçe tekrar seçebilirsin.</p>
     <div style="display:flex;flex-wrap:wrap;gap:8px">
       <label class="btn" for="bulkDir" id="bulkDirBtn">Klasör seç</label><input id="bulkDir" type="file" webkitdirectory multiple hidden>
-      <label class="btn" for="bulkFiles">Dosya seç</label><input id="bulkFiles" type="file" accept="application/pdf,.pdf,application/epub+zip,.epub" multiple hidden>
+      <label class="btn" for="bulkFiles">Dosya seç</label><input id="bulkFiles" type="file" accept="application/pdf,.pdf,application/epub+zip,.epub,.cbz,.cbr,application/vnd.comicbook+zip,application/vnd.comicbook-rar" multiple hidden>
     </div>
     <div class="bk-ban exp" id="bulkIos" hidden style="display:grid;gap:4px"><b>📱 iPhone ve iPad'de klasör seçilemiyor</b><span>Apple buna izin vermiyor; ama kitapları <b>toplu</b> seçebilirsin:</span><ol class="lf-ol" style="margin:0"><li><b>Kitapları seç</b>'e bas → <b>Gözat</b>.</li><li>Kitapların olduğu klasöre gir, sağ üstte <b>⋯ → Seç</b>'e dokun.</li><li>Kitapları işaretle (ya da hepsini) → <b>Aç</b>.</li></ol><span class="hint">Klasör adları raf olarak gelmez; eklendikten sonra rafını seçebilirsin. Klasörlerinle birlikte eklemek istersen Mac'ten “Klasör seç”i kullan ya da kitapları Drive'a koyup Ayarlar → Google Drive'dan tara.</span></div>
     <p class="exp hint" hidden style="margin:0;font-size:13px">Drive'da olup 6 MB'tan büyük olduğu için açılamayan kitaplar, burada seçersen <b>uygulamaya taşınır</b>; kayıtları, rafları ve ayraçları aynı kalır.</p>
@@ -2570,7 +2570,7 @@ function syncKind(keepStatus){
   $('lAuthor').textContent=k==='roman'?'Tür / alt başlık':k==='makale'?'Yazarlar (; ile ayır, ör. Ayşe Yılmaz; John A. Smith)':'Yazar';
   $('acadFields').hidden=k!=='makale';if(k==='makale')apaRefresh();
   $('lPages').textContent=k==='roman'?'Bölüm sayısı':'Sayfa sayısı';
-  {$('fFile').accept='application/pdf,.pdf,application/epub+zip,.epub';const fl=document.querySelector('label[for=fFile]');if(fl)fl.textContent='E-kitap dosyası (PDF ya da EPUB)';const pf=$('pbField');if(pf)pf.hidden=k!=='kitap'}
+  {$('fFile').accept='application/pdf,.pdf,application/epub+zip,.epub,.cbz,.cbr,application/vnd.comicbook+zip,application/vnd.comicbook-rar';const fl=document.querySelector('label[for=fFile]');if(fl)fl.textContent='E-kitap dosyası (PDF, EPUB ya da manga CBZ)';const pf=$('pbField');if(pf)pf.hidden=k!=='kitap'}
   form.classList.toggle('fsimple',(k==='pdf'||k==='kitap')&&!form.dataset.more);syncDone();
 }
 function syncDone(){const k=kindVal();$('curField').hidden=k==='roman';$('rateField').hidden=k==='roman';starsUI();$('fDone').closest('.f').hidden=k==='roman'||$('fStatus').value!=='okundu'}
@@ -6055,7 +6055,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v236';
+const DK_VER='v237';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
@@ -6084,7 +6084,7 @@ function dkMissingDlg(b){const drive=typeof GAUTH!=='undefined'&&GAUTH.configure
    <p class="hint" style="margin:0">Bu kitabı başka bir cihazından eklemişsin. Kaldığın yer buraya geldi ama ${FT_} dosyası o cihazda duruyor. Dosyayı bir kez Drive'a gönderirsen artık her cihazında açılır.</p>
    <div class="lfc"><b>En kolayı:</b><ol class="lf-ol" style="margin:4px 0"><li>Kitabı eklediğin cihazda uygulamayı aç.</li><li>Bu kitabı aç → çıkan <b>“☁️ Tüm cihazlarda aç”</b>a bas<br><span class="hint">ya da Ayarlar → Depolama → “Kitaplarımı tüm cihazlarda aç”.</span></li><li>Burada kitap kendiliğinden açılır.</li></ol></div>
    <div class="lfc"><b>☁️ Diğer cihazımdan iste</b><span class="hint">Kitabın olduğu cihaz (ör. telefonun) uygulamayı bir sonraki açışında dosyayı kendiliğinden Drive'a gönderir; sonra burada açılır. İki cihazda da Google'a giriş yapılmış olmalı.</span><button class="btn primary" type="button" id="dkWant" ${b.wantDrive?'disabled':''}>${b.wantDrive?'İstendi ✓ — diğer cihazını aç':'Diğer cihazımdan iste'}</button></div>
-   <div class="lfc"><b>Ya da</b> dosya bu cihazda da varsa (Dosyalar'da) şimdi seç:<input type="file" id="dkMF" accept="application/pdf,.pdf,application/epub+zip,.epub"><span class="hint" id="dkMM"></span></div>
+   <div class="lfc"><b>Ya da</b> dosya bu cihazda da varsa (Dosyalar'da) şimdi seç:<input type="file" id="dkMF" accept="application/pdf,.pdf,application/epub+zip,.epub,.cbz,.cbr,application/vnd.comicbook+zip,application/vnd.comicbook-rar"><span class="hint" id="dkMM"></span></div>
    ${drive?'':'<span class="hint">Not: Tüm cihazlarda açmak için Ayarlar → Google Drive\'a bağlanman gerekir.</span>'}`);
   $('dkWant').addEventListener('click',async e=>{const x=e.currentTarget;x.disabled=true;try{await st.db.collection('books').doc(b.id).update({wantDrive:true});b.wantDrive=true;x.textContent='İstendi ✓ — diğer cihazını aç';try{if(typeof driveSync==='function')Promise.resolve(driveSync(true)).catch(()=>{})}catch(_){}}catch(_){x.disabled=false;toast('Olmadı, tekrar dene')}});
   $('dkMF').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('dkMM').textContent='Ekleniyor…';try{await LOCAL.assets.putId(b.assetId,new Blob([await f.arrayBuffer()],{type:isEpubB(b)?'application/epub+zip':'application/pdf'}));msClose();toast('Kitap bu cihaza eklendi ✓');openReader(b)}catch(x){$('dkMM').textContent='Eklenemedi'}})}
@@ -9819,4 +9819,25 @@ render();
 </script>
 
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+<script src="pdf/manga.js?v=1"></script>
+<script>
+/* ===================== Manga / çizgi roman (CBZ): seçilince PDF'e çevrilip kütüphaneye öyle eklenir ===================== */
+(function(){if(!window.Manga)return;Manga.root='pdf/';
+  const isC=f=>Manga.isComicName(f.name);
+  window.addEventListener('change',async e=>{const t=e.target;
+    if(!(t instanceof HTMLInputElement)||t.type!=='file'||t._mg||!t.files||![...t.files].some(isC))return;
+    e.stopImmediatePropagation();
+    const fs=[...t.files],comics=fs.filter(isC),out=[],bad=[];
+    for(const f of fs){if(!isC(f)){out.push(f);continue}
+      const nm=f.name.replace(/\.(cbz|cbr|cb7)$/i,''),k=comics.indexOf(f)+1;
+      try{const pdf=await Manga.comicToPdf(new Uint8Array(await f.arrayBuffer()),{title:nm,onProg:(i,n)=>{try{toast(`📚 ${nm} PDF'e çevriliyor… sayfa ${Math.min(i+1,n)}/${n}`+(comics.length>1?` · dosya ${k}/${comics.length}`:''))}catch(_){}}});
+        out.push(new File([pdf],nm+'.pdf',{type:'application/pdf'}))}
+      catch(err){bad.push(f.name+' — '+(err&&err.message||err))}}
+    if(bad.length)setTimeout(()=>alert('Şu manga dosyaları eklenemedi:\n\n'+bad.join('\n')),50);
+    else try{toast(comics.length>1?`📚 ${comics.length} manga PDF'e çevrildi`:'📚 Manga PDF\'e çevrildi')}catch(_){}
+    if(!out.length){t.value='';return}
+    const dt=new DataTransfer();out.forEach(f=>dt.items.add(f));t._mg=true;t.files=dt.files;
+    try{t.dispatchEvent(new Event('change',{bubbles:true}))}finally{t._mg=false}},true);
+})();
+</script>
 </body></html>
