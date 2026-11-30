@@ -3247,7 +3247,7 @@ function renderTool(){
 function appIcon(i,t,ic){const h=esc(String(t).trim().charAt(0).toLocaleUpperCase('tr')),harf=`<span class="app-ic app-harf">${h}</span>`;
   if(ic)return `<img src="${ic}" alt="" class="app-ic" onerror="this.outerHTML='${harf.replace(/"/g,'&quot;')}'">`;
   return (typeof UI!=='undefined'&&(UI.preset==='pro'||UI.presetWide==='pro'))?harf:i}
-const MYAPPS=[['✉️','Mühürlü Mektuplar','./mektup/','./mektup/icon-192.png?v=3'],['📝','Yırtık Yaprak','./defter/','./defter/icon-192.png?v=3'],['🖥','Çalışma Masam','./masa/','./calisma-192.png?v=3'],['✍️','Yazar Köşem','./yazar/','./yazar-192.png?v=3'],['📄','PDF Atölyem','./pdf/','./pdf/icon-192.png?v=3'],['📊','SPSS Tez Rehberi','./spss/','./spss-192.png?v=3'],['🔎','Veri Analisti','./veri/','./veri/icon-192.png?v=1'],['🎓','Öğrenme Asistanı','./ogrenme/','./ogrenme/icon-192.png?v=1'],['🔬','Tez Asistanı','/spss-tez-rehberi/tez-asistani.html','/spss-tez-rehberi/icon-tez-192.png?v=3'],['🩺','Fizyo Seans','/fizyo-seans/','/fizyo-seans/icon-192.png?v=3'],['💿','Plak Çalarım','https://buseebugra88-byte.github.io/VinylFlow/'],
+const MYAPPS=[['✉️','Mühürlü Mektuplar','./mektup/','./mektup/icon-192.png?v=3'],['📝','Yırtık Yaprak','./defter/','./defter/icon-192.png?v=3'],['📌','Raptiyeli Notlar','./notlar/','./notlar/icon-192.png?v=1'],['🖥','Çalışma Masam','./masa/','./calisma-192.png?v=3'],['✍️','Yazar Köşem','./yazar/','./yazar-192.png?v=3'],['📄','PDF Atölyem','./pdf/','./pdf/icon-192.png?v=3'],['📊','SPSS Tez Rehberi','./spss/','./spss-192.png?v=3'],['🔎','Veri Analisti','./veri/','./veri/icon-192.png?v=1'],['🎓','Öğrenme Asistanı','./ogrenme/','./ogrenme/icon-192.png?v=1'],['🔬','Tez Asistanı','/spss-tez-rehberi/tez-asistani.html','/spss-tez-rehberi/icon-tez-192.png?v=3'],['🩺','Fizyo Seans','/fizyo-seans/','/fizyo-seans/icon-192.png?v=3'],['💿','Plak Çalarım','https://buseebugra88-byte.github.io/VinylFlow/'],
  ['🧠','Multifidus Tez Asistanı','https://claude.ai/artifact/KdNx5H4kjyTXNYuCss6NKk'],['🩺','Fizyo Seans','https://claude.ai/artifact/SStfEdbAQwWwuSgoR5FeoW'],['📈','SPSS Tez Rehberi (Claude\'lu)','https://claude.ai/artifact/FFxiaBdqcWLPco8ymnyJoo']];
 function tApps(){if(window.DK_MISAFIR)return toolHead('🧰 Araçlar',false);return toolHead('📱 Uygulamalarım',false)+`<div class="tiles apps">${MYAPPS.map(([i,t,u,ic])=>`<a class="tile" href="${u}"${u.startsWith('http')?' target="_blank" rel="noopener"':''} style="text-decoration:none;color:inherit"><span class="ti">${appIcon(i,t,ic)}</span><b>${t}</b>${u.includes('claude.ai')?'<span class="hint">Claude\'da açılır</span>':''}</a>`).join('')}</div>`}
 function tMenu(){
@@ -6127,7 +6127,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v243';
+const DK_VER='v244';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
