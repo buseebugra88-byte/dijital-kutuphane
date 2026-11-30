@@ -1,6 +1,6 @@
 // Dijital Kütüphanem — çevrimdışı çalışma (service worker)
 // Sürüm yükseltirken: C'yi, index.html'deki DK_VER'i ve version.json'u birlikte değiştir.
-const C='kutuphane-v240';
+const C='kutuphane-v241';
 const ONBELLEK=[
   './','./ortak/tema.css','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./config.js','./gizlilik.html',
   './mektup/','./mektup/manifest.webmanifest','./mektup/icon-192.png','./mektup/icon-180.png',
@@ -13,6 +13,8 @@ const ONBELLEK=[
   './pdf/','./pdf/manifest.webmanifest','./pdf/icon-192.png','./pdf/icon-180.png','./pdf/style.css','./pdf/core.js','./pdf/viewer.js','./pdf/textedit.js','./pdf/tools.js','./pdf/library.js','./pdf/convert.js','./pdf/tools2.js','./pdf/manga.js','./pdf/ekitap.js','./pdf/lib/conv/fflate.min.js',
   './pdf/lib/pdf.min.js','./pdf/lib/pdf.worker.min.js','./pdf/lib/pdf-lib.min.js','./pdf/lib/fontkit.umd.min.js','./pdf/lib/Sortable.min.js',
   './pdf/lib/fonts/LiberationSans-Regular.ttf','./pdf/lib/fonts/LiberationSans-Bold.ttf',
+  // 3D Oda
+  './oda/oda.js','./oda/lib/three.module.min.js',
   // Veri Analisti (büyük veri motoru duckdb-eh.wasm ilk açılışta önbelleğe girer)
   './veri/','./veri/manifest.webmanifest','./veri/icon-192.png','./veri/icon-180.png','./veri/style.css','./veri/motor.js','./veri/app.js',
   './veri/lib/duckdb.min.js','./veri/lib/chart.umd.min.js','./veri/lib/marked.min.js','./veri/lib/purify.min.js','./veri/lib/xlsx.full.min.js',
