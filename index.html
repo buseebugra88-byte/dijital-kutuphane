@@ -2516,7 +2516,7 @@ async function rvRecoverFile(file){let d;try{d=JSON.parse(await file.text())}cat
 /* 🏛 3D Oda: kitaplar türlerine göre dolaplara dizilmiş bir odada (oda/oda.js, Three.js) */
 let ODA=null;
 async function odaAc(){if(ODA)return;const v=document.createElement('div');v.id='odaVeil';v.setAttribute('role','dialog');v.setAttribute('aria-label','3D Oda');document.body.appendChild(v);document.documentElement.classList.add('oda-acik');
-  try{const m=await import('./oda/oda.js?v=2');ODA=await m.odaAc(v,{books:()=>st.books.filter(b=>!b.deleted&&b.kind!=='makale'),cover:b=>{try{return coverSrc(b)}catch(e){return ''}},open:id=>bkOpen(id),kapandi:()=>{ODA=null;document.documentElement.classList.remove('oda-acik')}})}
+  try{const m=await import('./oda/oda.js?v=3');ODA=window.__dkOda=await m.odaAc(v,{books:()=>st.books.filter(b=>!b.deleted&&b.kind!=='makale'),cover:b=>{try{return coverSrc(b)}catch(e){return ''}},open:id=>bkOpen(id),kapandi:()=>{ODA=null;window.__dkOda=null;document.documentElement.classList.remove('oda-acik')}})}
   catch(e){v.remove();ODA=null;document.documentElement.classList.remove('oda-acik');toast('3D oda açılamadı: bu cihaz 3D çizimi desteklemiyor olabilir')}}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#v3d'))odaAc()});
 /* 🧹 Rafları ve serileri düzenle: hazırlanmış öneri dosyasını göster, seçilenleri uygula, istersen geri al.
@@ -6127,7 +6127,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v242';
+const DK_VER='v243';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
