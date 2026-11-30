@@ -3,20 +3,6 @@
 Kitaplar tarayıcının içinde, cihazının kendi depolamasında saklanır; 1 GB sınırı yoktur. Hiçbir veri bir sunucuya gönderilmez.
 Bu depo sadece uygulamanın kodunu içerir, kitapların ve notların burada değildir.
 
-## Raptiyeli Notlar
-
-`notlar/`: mantar panoda yapışkan notlar. Kütüphanede Uygulamalarım'dan açılır; ayrı olarak ana ekrana ya da Mac'te Safari → Dosya → "Dock'a Ekle" ile masaüstüne eklenebilir.
-
-- **Raptiye:** raptiyeli not yerinde sabit kalır; raptiyeye tıklayınca serbest kalır ve sürüklenir.
-- **Not türleri:** düz not ya da işaretlenebilir yapılacaklar listesi; fotoğraflı not; 7 renk, 3 yazı tipi (el yazısı, düz, daktilo); sağ alt köşeden boyutlandırma.
-- **Panolar:** Genel, Okul, Ev gibi ayrı panolar; notu başka panoya taşıma.
-- **Hatırlatıcı:** zamanı gelince not sallanır ve bildirim gelir (sayfa açıkken).
-- **Düzen:** arama, renge göre süzme, otomatik dizme, yakınlaştırma, kopya oluşturma, metin olarak kopyalama.
-- **Güvenlik:** silinen notlar çöp kutusuna gider; geri al; dosyaya yedek al / yedekten yükle.
-- **Kısayollar:** N yeni not, L yeni liste, F ara, Alt+1…9 pano değiştir, ? yardım.
-
-Notlar bu tarayıcıda saklanır, hiçbir sunucuya gönderilmez.
-
 ## Mühürlü Mektuplar
 
 `mektup/`: vintage mektup yazma uygulaması (daktilo, kuru çiçek ve mühür süsleri, günün kurgusu). Kütüphanede Hayatım → Mektuplarım sekmesinden açılır; ayrı olarak ana ekrana da eklenebilir. Mektuplar bu tarayıcıda saklanır; Kutu sekmesindeki "Yedek al" / "Yedekten yükle" ile dosyaya alınıp geri yüklenebilir (Kütüphanem yedekleriyle uyumlu).
