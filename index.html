@@ -2508,28 +2508,42 @@ const DUZ={pkg:null,sel:new Set(),key:'dk-duzen-geri'};
 const DUZ_AD={shelf:'Raf',title:'Başlık',author:'Yazar',series:'Seri',seriesNo:'Sıra'};
 function duzVal(k,v){return v===null||v===undefined||v===''?'—':esc(String(v))}
 function duzUndoGet(){try{return JSON.parse(localStorage.getItem(DUZ.key)||'null')}catch(e){return null}}
-function duzHtml(){const P=DUZ.pkg,u=duzUndoGet();
+function duzHtml(){if(!DUZ.pkg){try{const W=JSON.parse(localStorage.getItem('dk-duzen-bekleyen')||'null');if(W&&Array.isArray(W.oneriler)&&st.books&&st.books.length){W.oneriler=W.oneriler.filter(o=>duzFresh(o));if(W.oneriler.length){DUZ.pkg=W;DUZ.sel=new Set()}else localStorage.removeItem('dk-duzen-bekleyen')}}catch(e){}}const P=DUZ.pkg,u=duzUndoGet();
   const geri=u&&u.items&&u.items.length?`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="hint" style="font-size:13px">Son düzenleme: ${new Date(u.at).toLocaleString('tr-TR')} · ${u.items.length} kitap</span><button class="btn" type="button" data-duz="geri">↩️ Geri al</button></div>`:'';
   if(!P)return geri;
-  const by=new Map(st.books.map(b=>[b.id,b]));const L=P.oneriler.filter(o=>by.has(o.id));const yok=P.oneriler.length-L.length;
+  const by=new Map(st.books.map(b=>[b.id,b]));const L=P.oneriler.filter(o=>duzFresh(o,by.get(o.id)));const yok=P.oneriler.length-L.length;
   const grp={};L.forEach(o=>{const s=o.sonra.shelf!==undefined?o.sonra.shelf:(by.get(o.id).shelf||'');(grp[s]=grp[s]||[]).push(o)});
   const row=o=>{const b=by.get(o.id);const ch=Object.keys(o.sonra).filter(k=>DUZ_AD[k]).map(k=>`<span class="duz-ch"><b>${DUZ_AD[k]}:</b> <s>${duzVal(k,b[k])}</s> → ${duzVal(k,o.sonra[k])}</span>`).join('');
     return `<label class="duz-row${o.tahmin?' duz-t':''}"><input type="checkbox" data-duzsel="${esc(o.id)}"${DUZ.sel.has(o.id)?' checked':''}><span><span class="duz-tt">${esc(b.title||'')}</span>${o.tahmin?' <span class="duz-tag">tahmin</span>':''}<span class="duz-chs">${ch}</span><span class="hint duz-why">${esc(o.neden||'')}</span></span></label>`};
   const kop=(P.kopyalar||[]).filter(g=>g.filter(x=>by.has(x.id)).length>1);
-  return `${geri}<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>${L.length} öneri</b>${yok?`<span class="hint">(${yok} kitap bu cihazda yok, atlandı)</span>`:''}<button class="btn" type="button" data-duz="hepsi">Hepsini seç</button><button class="btn" type="button" data-duz="hic">Hiçbirini seçme</button><button class="btn" type="button" data-duz="tahmin">Tahminleri de seç</button></div>
+  return `${geri}<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>${L.length} öneri</b>${yok?`<span class="hint">(${yok} öneri atlandı: kitap bu cihazda yok ya da zaten düzenlenmiş)</span>`:''}<button class="btn" type="button" data-duz="hepsi">Hepsini seç</button><button class="btn" type="button" data-duz="hic">Hiçbirini seçme</button><button class="btn" type="button" data-duz="tahmin">Tahminleri de seç</button></div>
   <div class="duz-list">${Object.keys(grp).sort((a,b)=>a.localeCompare(b,TR)).map(s=>`<details open><summary><b>${esc(s||'Rafsız')}</b> <small>${grp[s].length}</small></summary>${grp[s].map(row).join('')}</details>`).join('')}</div>
   ${kop.length?`<details><summary><b>Aynı kitabın kopyaları</b> <small>${kop.length}</small></summary><p class="hint" style="font-size:13px;margin:4px 0">Bunlar silinmedi. İstersen kitabı açıp fazla olanı kendin silebilirsin.</p>${kop.map(g=>`<div class="duz-row">${g.filter(x=>by.has(x.id)).map(x=>`<span class="duz-ch">${esc(x.title)} · ${esc(x.shelf||'rafsız')}${x.mb?` · ${x.mb} MB`:''}</span>`).join('')}</div>`).join('')}</details>`:''}
   <div class="row" style="gap:8px;position:sticky;bottom:0;background:var(--paper);padding:8px 0"><button class="btn primary" type="button" data-duz="uygula">✓ Seçilenleri uygula (${[...DUZ.sel].filter(i=>by.has(i)).length})</button><button class="btn" type="button" data-duz="kapat">Kapat</button></div>`}
 function duzDraw(){const el=document.getElementById('duzList');if(el)el.innerHTML=duzHtml()}
-async function duzOpen(file){try{const P=JSON.parse(await file.text());if(!P||P.tur!=='duzenleme-onerileri'||!Array.isArray(P.oneriler))throw 0;DUZ.pkg=P;DUZ.sel=new Set(P.oneriler.filter(o=>!o.tahmin).map(o=>o.id));duzDraw()}catch(e){toast('Bu dosya bir düzenleme önerileri dosyası değil')}}
-async function duzApply(){if(!st.db||!DUZ.pkg)return;const by=new Map(st.books.map(b=>[b.id,b]));const L=DUZ.pkg.oneriler.filter(o=>DUZ.sel.has(o.id)&&by.has(o.id));if(!L.length)return toast('Seçili öneri yok');
-  const undo={at:Date.now(),items:[]},emp=new Set();let n=0;
-  for(const o of L){const b=by.get(o.id),u={};for(const k of Object.keys(o.sonra))if(DUZ_AD[k])u[k]=o.sonra[k]===null?null:o.sonra[k];
+async function duzOpen(file){try{const P=JSON.parse(await file.text());if(!P||P.tur!=='duzenleme-onerileri'||!Array.isArray(P.oneriler))throw 0;DUZ.pkg=P;DUZ.sel=new Set(P.oneriler.filter(o=>!o.tahmin&&duzFresh(o)).map(o=>o.id));duzDraw()}catch(e){toast('Bu dosya bir düzenleme önerileri dosyası değil')}}
+/* Öneri yalnızca kitap, öneri hazırlandığındaki hâlindeyse uygulanır: sonradan elle değiştirdiğin ya da başka cihazda zaten düzenlenmiş kitaba dokunulmaz. */
+function duzSame(a,b){const e=v=>v===null||v===undefined||v==='';if(e(a)&&e(b))return true;if(typeof a==='number'||typeof b==='number')return +a===+b;return String(a).normalize('NFC').trim()===String(b).normalize('NFC').trim()}
+function duzFresh(o,b){b=b||st.books.find(x=>x.id===o.id);return !!b&&!b.deleted&&Object.keys(o.once||{}).every(k=>duzSame(b[k],o.once[k]))}
+async function duzApplyList(L){const by=new Map(st.books.map(b=>[b.id,b]));const undo={at:Date.now(),items:[]},emp=new Set();let n=0;
+  for(const o of L){const b=by.get(o.id);if(!duzFresh(o,b))continue;const u={};for(const k of Object.keys(o.sonra))if(DUZ_AD[k])u[k]=o.sonra[k]===null?null:o.sonra[k];
     if('series' in u||'seriesNo' in u){u.serLock=1;u.serPatch=0}if(u.series==='')u.seriesNo=null;
     const once={};for(const k of Object.keys(u))once[k]=b[k]===undefined?null:b[k];if(u.shelf!==undefined&&b.shelf&&b.shelf!==u.shelf)emp.add(b.shelf);
     try{await st.db.collection('books').doc(b.id).update(u);Object.assign(b,u);undo.items.push({id:b.id,once});n++}catch(e){}}
-  try{localStorage.setItem(DUZ.key,JSON.stringify(undo))}catch(e){}
-  emp.forEach(t=>{try{turPrune(t)}catch(e){}});try{SER_C.clear()}catch(e){}DUZ.pkg=null;DUZ.sel.clear();try{render()}catch(e){}duzDraw();toast(`🧹 ${n} kitap düzenlendi`)}
+  if(n){try{localStorage.setItem(DUZ.key,JSON.stringify(undo))}catch(e){}emp.forEach(t=>{try{turPrune(t)}catch(e){}});try{SER_C.clear()}catch(e){}try{render()}catch(e){}}
+  return n}
+async function duzApply(){if(!st.db||!DUZ.pkg)return;const L=DUZ.pkg.oneriler.filter(o=>DUZ.sel.has(o.id));if(!L.length){duzDraw();return toast('Seçili öneri yok')}
+  const n=await duzApplyList(L);try{localStorage.removeItem('dk-duzen-bekleyen')}catch(e){}DUZ.pkg=null;DUZ.sel.clear();duzDraw();toast(n?`🧹 ${n} kitap düzenlendi`:'Seçilen kitaplar zaten düzenlenmiş')}
+/* Drive'ında "Dijital Kütüphanem — düzenleme önerileri.json" varsa: kesin öneriler bir kez kendiliğinden uygulanır, tahminler Ayarlar → Yedekle'de seni bekler. */
+async function duzDrive(){try{if(typeof GAUTH==='undefined'||!GAUTH.signedIn()||!st.ready||!st.db)return;if(Date.now()-(DUZ.at||0)<10*60000)return;DUZ.at=Date.now();
+  const q="name = 'Dijital Kütüphanem — düzenleme önerileri.json' and trashed = false";
+  const j=await (await gfetch(GD+'?q='+encodeURIComponent(q)+'&pageSize=1&orderBy=modifiedTime desc&fields='+encodeURIComponent('files(id,modifiedTime)'))).json();const f=j.files&&j.files[0];if(!f)return;
+  let done=[];try{done=JSON.parse(localStorage.getItem('dk-duzen-yapilan')||'[]')}catch(e){}const k=f.id+'@'+f.modifiedTime;if(done.includes(k))return;
+  const P=await (await gfetch(GD+'/'+encodeURIComponent(f.id)+'?alt=media')).json();if(!P||P.tur!=='duzenleme-onerileri'||!Array.isArray(P.oneriler))return;
+  const ids=new Set(st.books.map(b=>b.id));if(!P.oneriler.some(o=>ids.has(o.id))){DUZ.at=0;return}/* kitaplar bu cihaza henüz inmedi: sonra yeniden dene */
+  const n=await duzApplyList(P.oneriler.filter(o=>!o.tahmin));done.push(k);try{localStorage.setItem('dk-duzen-yapilan',JSON.stringify(done.slice(-20)))}catch(e){}
+  const kalan=P.oneriler.filter(o=>o.tahmin&&duzFresh(o));if(kalan.length){DUZ.pkg={...P,oneriler:kalan};DUZ.sel=new Set();try{localStorage.setItem('dk-duzen-bekleyen',JSON.stringify(DUZ.pkg))}catch(e){}}duzDraw();
+  if(n||kalan.length)toast(`🧹 ${n} kitabın rafı ve serisi düzenlendi${kalan.length?` · ${kalan.length} tahmin Ayarlar → Yedekle'de seni bekliyor`:''}`,6000)}catch(e){}}
 async function duzUndo(){const u=duzUndoGet();if(!u||!st.db)return;const by=new Map(st.books.map(b=>[b.id,b]));let n=0;
   for(const it of u.items){const b=by.get(it.id);if(!b)continue;try{await st.db.collection('books').doc(b.id).update(it.once);Object.assign(b,it.once);n++}catch(e){}}
   try{localStorage.removeItem(DUZ.key)}catch(e){}try{SER_C.clear()}catch(e){}try{render()}catch(e){}duzDraw();toast(`↩️ ${n} kitap eski hâline döndü`)}
@@ -2537,7 +2551,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='
   else if(t.dataset&&t.dataset.duzsel){t.checked?DUZ.sel.add(t.dataset.duzsel):DUZ.sel.delete(t.dataset.duzsel);const b=document.querySelector('[data-duz="uygula"]');if(b)b.textContent=`✓ Seçilenleri uygula (${DUZ.sel.size})`}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-duz]');if(!b)return;const a=b.dataset.duz,P=DUZ.pkg;
   if(a==='hepsi'&&P){P.oneriler.forEach(o=>{if(!o.tahmin)DUZ.sel.add(o.id)});duzDraw()}else if(a==='tahmin'&&P){P.oneriler.forEach(o=>DUZ.sel.add(o.id));duzDraw()}
-  else if(a==='hic'){DUZ.sel.clear();duzDraw()}else if(a==='kapat'){DUZ.pkg=null;DUZ.sel.clear();duzDraw()}
+  else if(a==='hic'){DUZ.sel.clear();duzDraw()}else if(a==='kapat'){try{localStorage.removeItem('dk-duzen-bekleyen')}catch(e){}DUZ.pkg=null;DUZ.sel.clear();duzDraw()}
   else if(a==='uygula'){b.disabled=true;b.textContent='Uygulanıyor…';duzApply()}
   else if(a==='geri'){if(confirm('Son düzenlemeden önceki hâline dönülsün mü?')){b.disabled=true;b.textContent='Geri alınıyor…';duzUndo()}}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='rvRecFile'&&e.target.files[0]){rvRecoverFile(e.target.files[0]);e.target.value=''}});
@@ -6095,7 +6109,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v239';
+const DK_VER='v240';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
@@ -6178,7 +6192,7 @@ Sadece JSON dizi: [{"id":"…","seri":"Seri adı","no":2}]`,{modelTier:'default'
     if(n){toast(`📚 ${n} kitap serisine eklendi`);try{SER_C.clear()}catch(e){}try{render()}catch(e){}}}
   catch(e){}finally{SAU.busy=false}}
 window.__dkSer={auto:()=>{SAU.at=0;return serAuto()}};
-async function dkAutoShare(){dkSeriesPatch().then(()=>serAuto());if(DKAS.busy||typeof LOCAL==='undefined'||typeof GAUTH==='undefined'||!GAUTH.configured||!GAUTH.configured()||!GAUTH.signedIn||!GAUTH.signedIn()||UI.autoShare==='off'||!st.ready)return;
+async function dkAutoShare(){dkSeriesPatch().then(()=>duzDrive()).then(()=>serAuto());if(DKAS.busy||typeof LOCAL==='undefined'||typeof GAUTH==='undefined'||!GAUTH.configured||!GAUTH.configured()||!GAUTH.signedIn||!GAUTH.signedIn()||UI.autoShare==='off'||!st.ready)return;
   let since='';try{since=localStorage.getItem('dk-as-since')||''}catch(e){}if(!since){since=new Date().toISOString();try{localStorage.setItem('dk-as-since',since)}catch(e){}}
   /* klasörden eklenen her kitap Drive'a gider; Drive'da aynı ad ve boyutta dosya varsa yeniden yüklenmez, ona bağlanır */
   const L=st.books.filter(b=>!b.deleted&&dkHere(b)&&(b.wantDrive||!(b.fileSize>150*1048576))).sort((a,b)=>((b.wantDrive?1:0)-(a.wantDrive?1:0))||String(b.addedAt||'').localeCompare(String(a.addedAt||''))).slice(0,12);if(!L.length)return;DKAS.busy=true;let n=0;
