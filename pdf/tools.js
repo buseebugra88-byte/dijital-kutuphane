@@ -49,7 +49,7 @@ async function renderHome(){const app=$('#app');const docs=await Docs.list();con
   const open=async()=>{const fs=await pickFiles({multiple:true});importFiles(fs)};$('#hOpen').onclick=open;$('#hOpen2').onclick=open;
   dropZone($('#hDrop'),fs=>importFiles(fs.filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name))));
   $$('.doc[data-id]').forEach(el=>{el.onclick=e=>{if(e.target.closest('.menu'))return;location.hash='#/oku/'+el.dataset.id};
-    $('.menu',el).onclick=async e=>{e.stopPropagation();const id=el.dataset.id;const d=await Docs.get(id);const r=e.currentTarget.getBoundingClientRect();
+    $('.menu',el).onclick=async e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();const id=el.dataset.id;const d=await Docs.get(id);
       popMenu(r.left,r.bottom+4,[{icon:'open',label:'Aç',fn:()=>location.hash='#/oku/'+id},
         {icon:'edit',label:'Yeniden adlandır',fn:async()=>{const n=await promptBox('Yeniden adlandır','Belge adı',baseName(d.name));if(n){d.name=n.trim()+'.pdf';await Docs.update(d);renderHome()}}},
         {icon:'dl',label:'İndir (orijinal)',fn:async()=>download(await Docs.bytes(id),d.name)},

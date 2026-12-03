@@ -55,7 +55,7 @@ h3.sec{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--t
 .doc .nm{padding:8px 10px 2px;font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .doc .mt{padding:0 10px 9px;color:var(--tx3);font-size:12px}
 .doc .menu{position:absolute;top:6px;right:6px;background:var(--panel);border:1px solid var(--line);opacity:0}
-.doc:hover .menu,.doc .menu:focus{opacity:1}
+.doc:hover .menu,.doc .menu:focus{opacity:1}@media (hover:none){.doc .menu{opacity:1}}
 .empty{color:var(--tx3);padding:18px;border:1px dashed var(--line2);border-radius:var(--r);text-align:center}
 .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .tool{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;gap:12px;align-items:flex-start;cursor:pointer;text-align:left;transition:.12s;position:relative}

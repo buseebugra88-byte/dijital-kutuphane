@@ -97,8 +97,15 @@ async function renderTo(canvas,page,width,rotate=0){const v1=page.getViewport({s
 function pickFiles({accept='application/pdf,.pdf',multiple=false,capture}={}){return new Promise(ok=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.multiple=multiple;if(capture)i.capture=capture;
   i.onchange=()=>ok([...i.files]);i.addEventListener('cancel',()=>ok([]));i.click()})}
 const readBytes=f=>f.arrayBuffer().then(b=>new Uint8Array(b));
-function download(data,name,type='application/pdf'){const b=data instanceof Blob?data:new Blob([data],{type});const u=URL.createObjectURL(b);
-  const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+/* İndir: destekleyen tarayıcıda (Chrome, Edge) "Farklı kaydet" penceresi açılır, Masaüstü ya da istediğin klasörü seçersin.
+   iPhone/iPad'de paylaş menüsü açılır ("Dosyalar'a Kaydet"). Diğerlerinde tarayıcının indirme klasörüne iner. */
+async function download(data,name,type='application/pdf'){const b=data instanceof Blob?data:new Blob([data],{type});
+  if(window.showSaveFilePicker){const ext=(name.match(/\.[a-z0-9]+$/i)||['.pdf'])[0].toLowerCase();
+    try{const h=await showSaveFilePicker({suggestedName:name,startIn:'desktop',types:[{description:ext.slice(1).toUpperCase()+' dosyası',accept:{[b.type||type]:[ext]}}]});const w=await h.createWritable();await w.write(b);await w.close();toast('Kaydedildi: '+h.name);return}
+    catch(e){if(e&&e.name==='AbortError')return}}
+  const touch=matchMedia('(hover:none)').matches;
+  if(touch&&navigator.canShare){try{const f=new File([b],name,{type:b.type||type});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}}
+  const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
 async function shareFile(data,name,type='application/pdf'){const f=new File([data],name,{type});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return true}catch(e){if(e.name==='AbortError')return true}}
   download(data,name,type);return false}
