@@ -2056,7 +2056,7 @@ html[data-preset=orman] .sidenav .sn-brand,html[data-preset=orman] .sidenav .sn-
 <div class="veil" id="themeVeil" hidden>
   <div class="panel" role="dialog" aria-labelledby="themeTitle">
     <h2 id="themeTitle">Görünüm</h2>
-    <div class="f"><label>Tema <small class="exp hint" style="font-weight:400">· telefon ile bilgisayar/iPad ayrı ayrı seçilir</small></label><div class="swatches" id="tPresets"></div></div>
+    <div class="f"><label>Tema <small class="exp hint" style="font-weight:400">· telefon ile bilgisayar/iPad ayrı ayrı seçilir</small></label><div class="swatches" id="tPresets"></div></div><div class="f"><label data-no-i18n>Dil · Language</label><div data-lang-slot></div></div>
     <div class="row"><div class="f"><label for="tMode">Mod</label><select id="tMode"><option value="auto">Cihaza göre</option><option value="light">Açık</option><option value="dark">Koyu</option></select></div></div>
     <details class="tmore tgrup"><summary><b>Kişisel</b><span class="hint">Adın, başlık ve alt yazı</span></summary><div class="row"><div class="f"><label for="tName">Adın (karşılama için)</label><input id="tName" maxlength="30" placeholder="Adın"></div><div class="f"><label for="tTitle">Başlık</label><input id="tTitle" maxlength="40" placeholder="Dijital Kütüphanem"></div></div><div class="row"><div class="f"><label for="tSub">Alt yazı</label><input id="tSub" maxlength="120"></div></div></details>
     <details class="tmore tgrup"><summary><b>Okuma</b><span class="hint">PDF okuma şekli, sayfa rengi, kapak boyutu</span></summary><div class="row"><div class="f"><label for="tRFlow">Okuma şekli (PDF)</label><select id="tRFlow"><option value="scroll">Aşağı kaydırarak</option><option value="page">Sayfa çevirerek (efektli)</option></select></div><div class="f"><label for="tRMode">Okuma sayfası rengi</label><select id="tRMode"><option value="light">Açık</option><option value="sepia">Sepya</option><option value="night">Gece</option></select></div></div><div class="row"><div class="f"><label for="tRAh">Okurken menüler</label><select id="tRAh"><option value="1">Gizli, dokununca çıksın</option><option value="0">Hep görünsün</option></select></div><div class="f"><label for="tCover">Raf kapak boyutu</label><select id="tCover"><option value="xs">Mini</option><option value="s">Küçük</option><option value="m">Orta</option><option value="l">Büyük</option></select></div></div></details>
@@ -6287,7 +6287,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v248';
+const DK_VER='v249';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
