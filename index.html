@@ -6390,7 +6390,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v253';
+const DK_VER='v254';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
@@ -8379,8 +8379,6 @@ function gmKeyAsk(){const v=(prompt('Gemini API anahtarını yapıştır (AQ. ya
 /* toplu: İngilizceleri çevir, eksikleri yaz */
 function aiTodo(){return st.books.filter(b=>b.kind!=='roman'&&b.kind!=='makale'&&!b.blurbOwn&&((b.blurb&&b.blurbLang&&b.blurbLang!=='tr'&&!b.blurbTrTry)||(!b.blurb&&!b.blurbAiNo)))}
 const AIB={busy:false,stop:false,msg:''};
-function aiPrompt(b){return b.blurb?`Aşağıdaki kitap tanıtımını doğal ve akıcı bir Türkçeye çevir. Kitap adlarını ve özel isimleri değiştirme. Sadece çeviriyi yaz.\n\n${b.blurb}`:
-  `"${b.title}"${b.author?' ('+b.author+')':''} adlı kitap için Türkçe, kısa bir arka kapak tanıtımı yaz. 50-90 kelime olsun, merak uyandırsın ama sonu ve büyük sürprizleri kesinlikle verme. Sadece tanıtım metnini yaz; başlık ya da açıklama ekleme. Bu kitabı gerçekten tanımıyorsan, emin değilsen ya da başka bir kitapla karıştırıyor olabileceğini düşünüyorsan yalnızca BILMIYORUM yaz; asla uydurma.`}
 async function aiBulk(){if(AIB.busy||!st.db||!aiOn())return;AIB.busy=true;AIB.stop=false;AIB.err='';AIB.nerr=0;const L=aiTodo();let tr=0,wr=0,no=0;
   const T=L.filter(b=>b.blurb),W=L.filter(b=>!b.blurb);const groups=[];for(let i=0;i<T.length;i+=6)groups.push(['tr',T.slice(i,i+6)]);for(let i=0;i<W.length;i+=10)groups.push(['wr',W.slice(i,i+10)]);let done=0;
   for(const [kind,part] of groups){if(AIB.stop)break;AIB.msg=`${done+part.length}/${L.length}`;{const x=$('aiLibBtn');if(x)x.textContent='✨ '+AIB.msg+' — durdur'}
