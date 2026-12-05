@@ -538,7 +538,23 @@ body.ink-finger .pgwrap .inklayer{touch-action:none;cursor:crosshair}
 .msv{display:grid;gap:6px;max-height:200px;overflow:auto}.msv-i{display:flex;justify-content:space-between;gap:10px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;font:inherit;color:var(--ink)}
 .msv-prev{display:grid;gap:8px}.msv-text{white-space:pre-wrap;max-height:40vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;font-family:var(--efont,"Lora",Georgia,serif);font-size:15px;line-height:1.7;color:var(--ink)}
 .wr-acts .btn{padding:6px 12px}
-.wr-body{display:flex;min-height:0}.wr-body textarea{flex:1;border:0;resize:none;background:transparent;color:var(--ink);font-family:var(--efont,"Lora",Georgia,serif);font-size:19px;line-height:1.85;padding:32px max(18px,calc((100% - 720px)/2)) 120px;outline:none}
+.wr-body{display:flex;min-height:0}
+.wr-desk{flex:1;min-width:0;overflow:auto;background:color-mix(in srgb,var(--ink) 7%,var(--bg));padding:28px 12px 120px;--pgH:1123px}
+.wr-body textarea.wr-a4{display:block;flex:none;box-sizing:border-box;width:min(794px,100%);margin:0 auto;min-height:var(--pgH);overflow:hidden;
+  background:#fffdf8 repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--pgH) - 1px),rgba(120,100,80,.28) calc(var(--pgH) - 1px),rgba(120,100,80,.28) var(--pgH));
+  color:#1f1a17;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.12),0 10px 30px -12px rgba(0,0,0,.25);
+  font-family:var(--efont,"Lora",Georgia,"Times New Roman",serif);font-size:17px;line-height:1.75;text-align:justify;hyphens:auto;
+  padding:clamp(28px,12%,96px) clamp(22px,11.3%,90px)}
+.wroom.focus .wr-body textarea.wr-a4{font-size:18px;line-height:1.8;padding:clamp(28px,12%,96px) clamp(22px,11.3%,90px)}
+@media (max-width:600px){.wr-desk{padding:14px 8px 100px}.wr-body textarea.wr-a4{font-size:16px;text-align:left}}
+html[data-theme="dark"] .wr-body textarea.wr-a4,body.dark .wr-body textarea.wr-a4{color:#1f1a17}
+:root:not(#_):not(#__):not(#___) #wroom #wrText.wr-a4,:root:not(#_):not(#__):not(#___) #wroom #wrText.wr-a4:focus{background-color:#fffdf8!important;color:#1f1a17!important;border:0!important;border-radius:3px!important;outline:none!important;
+  box-shadow:0 1px 3px rgba(0,0,0,.12),0 10px 30px -12px rgba(0,0,0,.3)!important;font-family:"Lora",Georgia,"Times New Roman",serif!important;min-height:var(--pgH)!important;caret-color:#1f1a17;font-size:17px!important;line-height:1.75!important;--mx:clamp(18px,calc((min(794px,100vw - 24px) - 360px) * .207),90px);padding:clamp(26px,calc((min(794px,100vw - 24px) - 360px) * .22),96px) var(--mx)!important;
+  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--pgH) - 1px),rgba(120,100,80,.45) calc(var(--pgH) - 1px),rgba(120,100,80,.45) var(--pgH)),repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--pgH) - 1px),rgba(120,100,80,.45) calc(var(--pgH) - 1px),rgba(120,100,80,.45) var(--pgH))!important;
+  background-size:calc(var(--mx) - 10px) 100%,calc(var(--mx) - 10px) 100%!important;background-position:left top,right top!important;background-repeat:no-repeat!important}
+@media (max-width:600px){:root:not(#_):not(#__):not(#___) #wroom #wrText.wr-a4{font-size:16px!important;line-height:1.7!important;text-align:left}}
+:root:not(#_):not(#__):not(#___) #wroom.focus #wrText.wr-a4{font-size:18px!important;line-height:1.8!important}
+:root:not(#_):not(#__):not(#___) #wroom #wrText.wr-a4::placeholder{color:#9a8f84}.wr-body textarea{flex:1;border:0;resize:none;background:transparent;color:var(--ink);font-family:var(--efont,"Lora",Georgia,serif);font-size:19px;line-height:1.85;padding:32px max(18px,calc((100% - 720px)/2)) 120px;outline:none}
 .wr-ai{width:min(420px,45%);border-left:1px solid var(--line);background:var(--bg);display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:14px}.wr-out{overflow:auto;white-space:pre-wrap;font-family:var(--efont,"Lora",Georgia,serif);font-size:16px;line-height:1.7;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px}.wr-ai-a{display:flex;gap:6px;flex-wrap:wrap}
 @media (max-width:760px){.wr-body{flex-direction:column}.wr-ai{width:auto;max-height:50%;border-left:0;border-top:1px solid var(--line)}}
 .sc-form{display:grid;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px}.sc-board{display:grid;gap:14px}.sc-ch h4{margin:4px 0 8px;font-family:var(--display);font-size:16px}.sc-ch{display:grid;gap:8px}
@@ -3578,7 +3594,7 @@ function roomHtml(ns,nsel){
 function wrEnsure(){if($('wroom'))return;const d=document.createElement('div');d.id='wroom';d.className='wroom';d.hidden=true;
   d.innerHTML=`<div class="wr-top"><button class="iconbtn" type="button" id="wrClose" aria-label="Kapat">←</button><input id="wrTitle" placeholder="Bölüm adı"><span class="hint" id="wrInfo"></span>
     <div class="wr-acts"><button class="btn" type="button" data-ms="focus" title="Odak modu">🎯 Odak</button><button class="btn" type="button" data-ms="notes">🗒 Notlar</button><button class="btn" type="button" data-ms="wrnb">📓 Defter</button><button class="btn" type="button" data-ms="vers">🕘 Sürümler</button><button class="btn" type="button" data-ms="check">🔍 Kontrol</button><button class="btn" type="button" data-ms="edcopy" title="Bölümü (ya da seçili kısmı) düzenleme talimatıyla kopyalar">📋 Claude'a kopyala</button><button class="btn" type="button" data-ms="paste">📥 Düzenlemeyi yapıştır</button><button class="btn" type="button" id="wrAI" hidden>✨ Claude'la düzenle</button><button class="btn" type="button" id="wrBeta">📤 Beta okur dosyası</button><button class="btn" type="button" data-ms="chexp">⬇ Bölümü indir (Word / PDF)</button><button class="btn" type="button" data-aichap="__cur">✨ Yapay zekâ</button><button class="btn" type="button" data-chx="__cur">🗑 Bölümü sil</button><button class="btn" type="button" id="wrTxt" hidden>⬇ .txt</button></div></div>
-    <button class="iconbtn wr-fx" type="button" data-ms="focus" aria-label="Odak modundan çık">✕</button><div class="wr-body"><textarea id="wrText" placeholder="Yazmaya başla…" spellcheck="true"></textarea>
+    <button class="iconbtn wr-fx" type="button" data-ms="focus" aria-label="Odak modundan çık">✕</button><div class="wr-body"><div class="wr-desk" id="wrDesk"><textarea id="wrText" class="wr-a4" placeholder="Yazmaya başla…" spellcheck="true"></textarea></div>
     <aside class="wr-notes" id="wrNotes" hidden><div class="eyebrow">🗒 Bölüm notları <span class="hint" id="wrNotesH"></span></div><textarea id="wrNotesT" placeholder="Bu bölüm için notlar: yapılacaklar, sahne fikirleri, düzeltilecekler…"></textarea><button class="btn" type="button" data-ms="notes">Kapat</button></aside>
     <aside class="wr-ai" id="wrAside" hidden><div class="eyebrow">Claude'un önerisi</div><div id="wrOut" class="wr-out"></div><div class="wr-ai-a"><button class="btn primary" type="button" id="wrApply" disabled>Uygula</button><button class="btn" type="button" id="wrCopy">Kopyala</button><button class="btn" type="button" id="wrAsideX">Kapat</button></div></aside></div>`;
   document.body.appendChild(d);
@@ -3592,9 +3608,14 @@ function wrEnsure(){if($('wroom'))return;const d=document.createElement('div');d
   $('wrApply').addEventListener('click',()=>{const t=$('wrText'),s=WR.sel;if(!s)return;t.value=t.value.slice(0,s[0])+$('wrOut').textContent+t.value.slice(s[1]);$('wrAside').hidden=true;wrInfo();wrSave();toast('Uygulandı')});
 }
 function wrCur(){return (TL.chapters||[]).find(c=>c.id===WR.id)}
-function wrInfo(){const w=wcount($('wrText').value);$('wrInfo').textContent=w.toLocaleString('tr-TR')+' kelime'}
+/* A4 sayfa: genişlik en çok 794px (A4, 96 dpi), yükseklik genişlik × 1,414; kâğıt yazdıkça uzar, sayfa sınırları çizgiyle görünür */
+function wrGrow(){const t=$('wrText'),d=$('wrDesk');if(!t||!d)return;const w=t.getBoundingClientRect().width;if(w<120){requestAnimationFrame(()=>{if(t.getBoundingClientRect().width>=120)wrInfo()});return 0}const ph=Math.round(w*1.4142);d.style.setProperty('--pgH',ph+'px');
+  const top=d.scrollTop;t.style.height='auto';const pages=Math.max(1,Math.ceil(t.scrollHeight/ph));t.style.height=(pages*ph)+'px';let g=0;while(t.scrollHeight>t.clientHeight+2&&g++<5){t.style.height=(Math.ceil(t.scrollHeight/ph)*ph)+'px'}const P=Math.round(t.clientHeight/ph)||pages;t.scrollTop=0;d.scrollTop=top;t.dataset.pages=P;
+  if(!d._ro&&window.ResizeObserver){let lw=0;d._ro=new ResizeObserver(()=>{const nw=t.getBoundingClientRect().width;if(Math.abs(nw-lw)>2){lw=nw;wrInfo()}});d._ro.observe(t)}return P}
+function wrInfo(){const w=wcount($('wrText').value);const p=wrGrow();const tw=$('wrText').getBoundingClientRect().width;const n=tw>=700&&p?p:Math.max(1,Math.ceil(w/350));$('wrInfo').textContent=w.toLocaleString('tr-TR')+' kelime · '+(tw>=700?'':'≈ ')+n+' sayfa (A4)'}
+addEventListener('resize',()=>{if($('wroom')&&!$('wroom').hidden)wrGrow()});
 function wrOpen(id){wrEnsure();const c=(TL.chapters||[]).find(x=>x.id===id);if(!c)return;WR.id=id;WR.lastWords=c.words||0;WR.base=c.text||'';WR.snapAt=Date.now();WR.pasteSel=null;$('wrNotes').hidden=!c.notes||innerWidth<900;$('wrNotesT').value=c.notes||'';$('wrNotesH').textContent='';
-  $('wrTitle').value=c.title||'';$('wrText').value=c.text||'';$('wrAI').hidden=!st.sample;$('wrAside').hidden=true;wrInfo();$('wroom').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>$('wrText').focus(),50)}
+  $('wrTitle').value=c.title||'';$('wrText').value=c.text||'';$('wrAI').hidden=!st.sample;$('wrAside').hidden=true;wrInfo();$('wroom').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>{const t=$('wrText');try{t.setSelectionRange(0,0)}catch(e){}t.focus({preventScroll:true});t.scrollTop=0;const d=$('wrDesk');if(d)d.scrollTop=0;wrInfo()},50)}
 async function wrClose(){clearTimeout(WR.timer);await wrSave();const cc=wrCur();if(cc&&WR.base&&WR.base!==(cc.text||''))await msSnap(cc.id,WR.base,'Oturum öncesi');$('wroom').classList.remove('focus');msClose();$('wroom').hidden=true;document.body.style.overflow='';WR.id=null;renderTool()}
 async function wrSave(){const c=wrCur();if(!c||!st.db)return;const text=$('wrText').value,title=$('wrTitle').value.trim(),words=wcount(text);
   if(text===(c.text||'')&&title===(c.title||'')){wrInfo();return}
@@ -6369,7 +6390,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v252';
+const DK_VER='v253';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
