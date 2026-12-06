@@ -2284,9 +2284,13 @@ function renderGoal(){}
 const LANGS=[['','Bilinmiyor'],['tr','Türkçe'],['en','İngilizce'],['de','Almanca'],['fr','Fransızca'],['es','İspanyolca'],['it','İtalyanca'],['pt','Portekizce'],['ru','Rusça'],['ja','Japonca'],['ko','Korece'],['zh','Çince'],['ar','Arapça'],['xx','Diğer']];
 function normLang(x){x=String(x||'').trim().toLowerCase();if(!x||x==='und')return '';const m3={tur:'tr',eng:'en',ger:'de',deu:'de',fre:'fr',fra:'fr',spa:'es',ita:'it',por:'pt',rus:'ru',jpn:'ja',kor:'ko',chi:'zh',zho:'zh',ara:'ar'};const k=x.split(/[-_]/)[0];const c=m3[k]||k.slice(0,2);return LANGS.some(l=>l[0]===c)?c:'xx'}
 function isForeign(b){return !!(b&&b.lang&&b.lang!=='tr')}
-function textLang(t){t=String(t||'').toLowerCase();if(t.replace(/\s/g,'').length<40)return '';const W=w=>(t.match(new RegExp('(^|[^\\p{L}])('+w+')(?=[^\\p{L}]|$)','gu'))||[]).length;
+function textLang(t){t=String(t||'').toLowerCase();if(t.replace(/\s/g,'').length<40)return '';
+  /* v261: Türkçeye özgü harfler (ğ ı ş) metnin binde 5'inden fazlaysa kesin Türkçe; bozuk yazı tipli PDF'lerde de çoğu zaman çalışır */
+  {const letters=(t.match(/\p{L}/gu)||[]).length,trc=(t.match(/[ğış]/g)||[]).length;if(letters>200&&trc/letters>0.005)return 'tr'}const W=w=>(t.match(new RegExp('(^|[^\\p{L}])('+w+')(?=[^\\p{L}]|$)','gu'))||[]).length;
   const tr=W('ve|bir|bu|da|de|ile|için|ama|gibi|çok|olarak|daha|ne|o')+(t.match(/[ğış]/g)||[]).length/3,en=W('the|and|of|to|in|is|that|it|was|for|with|he|she'),de=W('der|die|und|das|ist|nicht|mit|ein|eine|ich|sie'),fr=W('le|la|les|et|est|des|une|dans|que|pas|il|elle'),es=W('el|los|las|y|es|una|que|por|con|para|del'),it=W('il|lo|gli|e|è|una|che|per|con|non|della');
-  const sc={tr,en,de,fr,es,it};let best='',bv=0;for(const k in sc)if(sc[k]>bv){bv=sc[k];best=k}return bv>=4?best:''}
+  const sc={tr,en,de,fr,es,it};let best='',bv=0;for(const k in sc)if(sc[k]>bv){bv=sc[k];best=k}if(best==='tr')return bv>=4?'tr':'';
+  /* yabancı dil ancak açık farkla: emin değilse boş döner, kitap Yabancı dil sekmesine girmez */
+  return bv>=10&&sc.tr*3<bv?best:''}
 /* v259: dil kitabın asıl metninden bulunur; EPUB/PDF bilgisindeki dil çoğu Türkçe çeviride yanlış ("en") olduğu için ancak metin karar veremezse kullanılır */
 async function langOfBytes(u,isEp){let meta='',tx='';
   try{if(isEp){const Z=await zipLib(),zip=await Z.loadAsync(epubRaw(u));let op='';const cf=zFile(zip,'META-INF/container.xml');if(cf)op=((/full-path\s*=\s*["']([^"']+)/i.exec(await cf.async('string'))||[])[1]||'');if(!zFile(zip,op))op=Object.keys(zip.files).find(x=>/\.opf$/i.test(x))||'';const of=zFile(zip,op);
@@ -6686,7 +6690,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v260';
+const DK_VER='v261';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
@@ -9060,14 +9064,16 @@ async function epSniff(b){if(typeof LOCAL==='undefined'||!LOCAL.fetchAsset||!b.a
 /* v257: dili bilinmeyen kitapların dili bir kez dosyanın içinden bulunur (EPUB: kitap bilgisi; PDF: ilk sayfaların metni) */
 (function langFill(){if(!st.ready||!st.db){setTimeout(langFill,2000);return}
   /* v259: herkesin kitapları bir kez daha, bu kez metinden taranır (v257-258 kitap bilgisindeki yanlış "en"e güvenmişti). Formdan elle seçilen dile dokunulmaz. */
-  setTimeout(async()=>{let done={};try{done=JSON.parse(localStorage.getItem('dk-langscan2')||'{}')}catch(e){}
+  setTimeout(async()=>{let done={};try{done=JSON.parse(localStorage.getItem('dk-langscan3')||'{}')}catch(e){}
     let C_=null;try{C_=await caches.open('dk-books')}catch(e){}
     const src=async b=>{if(b.assetId&&LOCAL.has(b.assetId))return await bookBytes(b);const id=b.driveParts&&b.driveParts.length?b.driveParts[0].id:b.driveId;if(id&&C_){const m=await C_.match('https://dk-offline/drive/'+encodeURIComponent(id));if(m){const u=new Uint8Array(await m.arrayBuffer());return isEpubB(b)?epubRaw(u):u}}return null};
-    const L=st.books.filter(b=>!b.langManual&&!done[b.id]&&!b.deleted&&b.kind!=='roman'&&b.kind!=='makale');let n=0;
+    const L=st.books.filter(b=>!b.langManual&&!done[b.id]&&!b.deleted&&b.kind!=='roman'&&b.kind!=='makale').sort((a,b)=>(isForeign(b)?1:0)-(isForeign(a)?1:0));let n=0;
+    /* önce şu an Yabancı dil sekmesinde duranlar kontrol edilir; bunların dili metinden kanıtlanamazsa sekmeden çıkar */
+    if(L.filter(isForeign).length>3)toast('Yabancı dil sekmesindeki kitaplar kontrol ediliyor…');
     for(const b of L){let u=null,lang='';try{u=await src(b)}catch(e){}
       if(u){try{const r=await langOfBytes(u,isEpubB(b));lang=r.fromText?r.lang:''}catch(e){}}
       else{const bl=String(b.blurb||'');lang=bl.length>=60?textLang(bl):''}
-      done[b.id]=1;try{localStorage.setItem('dk-langscan2',JSON.stringify(done))}catch(e){}
+      done[b.id]=1;try{localStorage.setItem('dk-langscan3',JSON.stringify(done))}catch(e){}
       if((b.lang||'')!==lang){try{await st.db.collection('books').doc(b.id).update({lang});b.lang=lang;if(++n%10===0){renderTabs();renderList()}}catch(e){}}
       await new Promise(r=>setTimeout(r,u?120:5))}
     if(n){try{renderTabs();renderList()}catch(e){}}},5000)})();
