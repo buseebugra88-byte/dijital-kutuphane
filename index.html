@@ -2287,7 +2287,7 @@ function isForeign(b){return !!(b&&b.lang&&b.lang!=='tr')}
 function textLang(t){t=String(t||'').toLowerCase();if(t.replace(/\s/g,'').length<40)return '';const W=w=>(t.match(new RegExp('(^|[^\\p{L}])('+w+')(?=[^\\p{L}]|$)','gu'))||[]).length;
   const tr=W('ve|bir|bu|da|de|ile|için|ama|gibi|çok|olarak|daha|ne|o')+(t.match(/[ğış]/g)||[]).length/3,en=W('the|and|of|to|in|is|that|it|was|for|with|he|she'),de=W('der|die|und|das|ist|nicht|mit|ein|eine|ich|sie'),fr=W('le|la|les|et|est|des|une|dans|que|pas|il|elle'),es=W('el|los|las|y|es|una|que|por|con|para|del'),it=W('il|lo|gli|e|è|una|che|per|con|non|della');
   const sc={tr,en,de,fr,es,it};let best='',bv=0;for(const k in sc)if(sc[k]>bv){bv=sc[k];best=k}return bv>=4?best:''}
-function inTab(b){if(st.tab==='yabanci')return !b.deleted&&b.kind!=='roman'&&b.kind!=='makale'&&isForeign(b);const ep=isEpubB(b)&&b.kind!=='roman'&&b.kind!=='makale',fin=b.status==='okundu'&&b.kind!=='roman'&&b.kind!=='makale';if(st.tab==='done')return fin;if(st.tab==='series')return !b.deleted&&!ep&&b.kind!=='roman'&&b.kind!=='makale'&&!!seriesOf(b);if(fin&&!st.q&&st.status!=='okundu'&&['all','kitap','pdf','epub'].includes(st.tab))return false;return st.tab==='all'?(b.kind!=='makale'&&b.kind!=='roman'&&(!ep||!!st.q)):st.tab==='epub'?ep:st.tab==='pdf'?(b.kind==='pdf'&&!ep):b.kind===st.tab}
+function inTab(b){if(st.tab==='yabanci')return !b.deleted&&b.kind!=='roman'&&b.kind!=='makale'&&isForeign(b);if(isForeign(b)&&!st.q&&['all','kitap','pdf','epub'].includes(st.tab))return false;const ep=isEpubB(b)&&b.kind!=='roman'&&b.kind!=='makale',fin=b.status==='okundu'&&b.kind!=='roman'&&b.kind!=='makale';if(st.tab==='done')return fin;if(st.tab==='series')return !b.deleted&&!ep&&b.kind!=='roman'&&b.kind!=='makale'&&!!seriesOf(b);if(fin&&!st.q&&st.status!=='okundu'&&['all','kitap','pdf','epub'].includes(st.tab))return false;return st.tab==='all'?(b.kind!=='makale'&&b.kind!=='roman'&&(!ep||!!st.q)):st.tab==='epub'?ep:st.tab==='pdf'?(b.kind==='pdf'&&!ep):b.kind===st.tab}
 function renderTabs(){
   if(st.tab==='kitap')st.tab='all';$('tabs').innerHTML=[...KINDS.filter(([k])=>k==='all'||k==='pdf'),['epub','EPUB'],['yabanci','Yabancı'],['series','Serilerim'],['done','Bitirdiklerim']].map(([k,l])=>{const n=st.books.filter(b=>{const o=st.tab,q=st.q;st.tab=k;st.q='';const r=inTab(b);st.tab=o;st.q=q;return r}).length;
     return `<button class="tab" role="tab" type="button" data-tab="${k}" aria-selected="${st.tab===k}">${ico(TABICON[k])}${l}<small>${n}</small></button>`}).join('');
@@ -9048,8 +9048,12 @@ async function epSniff(b){if(typeof LOCAL==='undefined'||!LOCAL.fetchAsset||!b.a
 /* v257: dili bilinmeyen kitapların dili bir kez dosyanın içinden bulunur (EPUB: kitap bilgisi; PDF: ilk sayfaların metni) */
 (function langFill(){if(!st.ready||!st.db){setTimeout(langFill,2000);return}
   setTimeout(async()=>{let done={};try{done=JSON.parse(localStorage.getItem('dk-langscan')||'{}')}catch(e){}
-    const L=st.books.filter(b=>!b.lang&&!done[b.id]&&!b.deleted&&b.kind!=='roman'&&b.kind!=='makale'&&b.assetId&&LOCAL.has(b.assetId)).slice(0,40);
-    for(const b of L){let lang='';try{const u=await bookBytes(b);
+    let C_=null;try{C_=await caches.open('dk-books')}catch(e){}
+    const src=async b=>{if(b.assetId&&LOCAL.has(b.assetId))return await bookBytes(b);const id=b.driveParts&&b.driveParts.length?b.driveParts[0].id:b.driveId;if(id&&C_){const m=await C_.match('https://dk-offline/drive/'+encodeURIComponent(id));if(m){const u=new Uint8Array(await m.arrayBuffer());return isEpubB(b)?epubRaw(u):u}}return null};
+    const L=st.books.filter(b=>!b.lang&&!done[b.id]&&!b.deleted&&b.kind!=='roman'&&b.kind!=='makale');let n=0;
+    for(const b of L){let lang='',u=null;try{u=await src(b)}catch(e){}
+      if(!u){const bl=String(b.blurb||'');lang=bl.length>=60?(textLang(bl)||normLang(b.blurbLang)):'';if(lang){try{await st.db.collection('books').doc(b.id).update({lang});b.lang=lang;if(++n%10===0){renderTabs();renderList()}}catch(e){}}continue}
+      try{
         if(isEpubB(b)){const Z=await zipLib(),zip=await Z.loadAsync(epubRaw(u));let op='';const cf=zFile(zip,'META-INF/container.xml');if(cf)op=((/full-path\s*=\s*["']([^"']+)/i.exec(await cf.async('string'))||[])[1]||'');if(!zFile(zip,op))op=Object.keys(zip.files).find(x=>/\.opf$/i.test(x))||'';const of=zFile(zip,op);
           if(of){const lg=xTags(xmlDoc(await of.async('string')),'language')[0];lang=normLang(lg&&lg.textContent)}
           if(!lang){const sp=Object.keys(zip.files).filter(x=>/\.x?html?$/i.test(x)).slice(2,6);let tx='';for(const x of sp)tx+=' '+(await zip.file(x).async('string')).replace(/<[^>]+>/g,' ');lang=textLang(tx.slice(0,6000))}}
@@ -9057,9 +9061,9 @@ async function epSniff(b){if(typeof LOCAL==='undefined'||!LOCAL.fetchAsset||!b.a
           if(!lang){let tx='';for(let i=1;i<=Math.min(6,doc.numPages)&&tx.length<3000;i++){const tc=await (await doc.getPage(i)).getTextContent();tx+=' '+tc.items.map(x=>x.str).join(' ')}lang=textLang(tx)}try{doc.destroy()}catch(e){}}
       }catch(e){}
       done[b.id]=1;try{localStorage.setItem('dk-langscan',JSON.stringify(done))}catch(e){}
-      if(lang){try{await st.db.collection('books').doc(b.id).update({lang});b.lang=lang}catch(e){}}
-      await new Promise(r=>setTimeout(r,150))}
-    if(L.length&&typeof renderTabs==='function'){try{renderTabs()}catch(e){}}},6000)})();
+      if(lang){try{await st.db.collection('books').doc(b.id).update({lang});b.lang=lang;if(++n%10===0){renderTabs();renderList()}}catch(e){}}
+      await new Promise(r=>setTimeout(r,120))}
+    if(n){try{renderTabs();renderList()}catch(e){}}},5000)})();
 (function epFixTypes(){if(!st.ready||!st.db){setTimeout(epFixTypes,1500);return}
   const fix=async(L,why)=>{for(const b of L){try{await st.db.collection('books').doc(b.id).update({fileType:'epub'});b.fileType='epub'}catch(e){}}};
   (async()=>{const byName=st.books.filter(b=>b.fileType!=='epub'&&/\.(k?epub)(\.zip)?$/i.test(b.fileName||''));await fix(byName);
