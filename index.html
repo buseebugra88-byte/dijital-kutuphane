@@ -1431,7 +1431,7 @@ body .bk .t{font-weight:700}
 .rxpop{position:fixed;z-index:400;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:10px 12px;box-shadow:0 18px 40px -16px rgba(0,0,0,.4);max-width:min(340px,calc(100vw - 16px));display:grid;gap:8px}
 .rxpop p{margin:0;font:italic 14px/1.45 var(--display)}.rxpc{display:flex;gap:6px}.rxpc button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(0,0,0,.08);cursor:pointer}.rxpc button[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:2px}
 .rxpa{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.rxpa button,.rxpa a{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none}
-.rxdef .rxtr{margin:0;font:500 17px/1.4 var(--display);font-style:normal}.rxdef .rxdef-ph{font:500 14px/1.4 var(--display);font-style:italic;opacity:.8}.rxdict{display:grid;gap:3px;font-size:13px;line-height:1.4}.rxdict i{opacity:.65;margin-right:4px}.rxseltr{flex-basis:100%;order:9;font:500 14px/1.35 var(--display);padding:2px 4px 0;border-top:1px solid var(--line)}
+.rxdef .rxtr{margin:0;font:500 17px/1.4 var(--display);font-style:normal}.rxdef .rxdef-ph{font:500 14px/1.4 var(--display);font-style:italic;opacity:.8}.rxdict{display:grid;gap:3px;font-size:13px;line-height:1.4}.rxdict i{opacity:.65;margin-right:4px}.rxgt{background:rgba(66,133,244,.5)!important;opacity:.75!important;mix-blend-mode:multiply}.rxseltr{flex-basis:100%;order:9;font:500 14px/1.35 var(--display);padding:2px 4px 0;border-top:1px solid var(--line)}
 ::highlight(dktap){background:rgba(255,200,60,.45)}
 .rxdef ol{margin:0;padding-left:20px;font-size:14px;line-height:1.45;display:grid;gap:4px}.rxdef b{font:600 18px var(--display)}
 .rxemo{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.rxemo button{border:0;background:none;font-size:24px;padding:4px;border-radius:10px;cursor:pointer}.rxemo button:hover{background:var(--bg)}
@@ -2018,7 +2018,7 @@ body:has(#reader:not([hidden])) #dkRefresh,body:has(#wroom:not([hidden])) #dkRef
     <span class="hint" id="inkSaved" style="font-size:12px"></span>
   </div>
   <div class="rpop" id="rPop" hidden>
-    <div class="f"><label>Kelimeye dokununca <span class="hint">(EPUB)</span></label><div class="seg" id="rTapTr"><button type="button" data-tap="1">🌐 Türkçesini göster</button><button type="button" data-tap="0">Kapalı</button></div><p class="hint" style="margin:4px 0 0;font-size:12px">Her zaman: kelimeyi basılı tut ya da seç → çevirisi çıkar.</p></div>
+    <div class="f"><label>Kelimeye dokununca</label><div class="seg" id="rTapTr"><button type="button" data-tap="1">🌐 Türkçesini göster</button><button type="button" data-tap="0">Kapalı</button></div><p class="hint" style="margin:4px 0 0;font-size:12px">Her zaman: kelimeyi basılı tut; cümle için basılı tutup parmağını kaydır.</p></div>
     <div class="f"><label>Okuma şekli</label><div class="seg" id="rFlow"><button type="button" data-flow="scroll">Aşağı kaydır</button><button type="button" data-flow="page">Sayfa çevir</button></div></div>
     <div class="f"><label>Sayfa düzeni</label><div class="seg" id="rSpread"><button type="button" data-spread="always">📖 Hep iki sayfa</button><button type="button" data-spread="on">Yan tutunca iki</button><button type="button" data-spread="off">Tek sayfa</button></div></div>
     <div class="f" id="rAhF" hidden><label>Okurken üst ve alt çubuk</label><div class="seg" id="rAh"><button type="button" data-ah="1">Kendiliğinden gizle</button><button type="button" data-ah="0">Hep görünsün</button></div></div>
@@ -3396,7 +3396,7 @@ $('rFlow').addEventListener('click',e=>{const b=e.target.closest('[data-flow]');
 $('rSpread').addEventListener('click',e=>{const b=e.target.closest('[data-spread]');if(!b)return;RS.spread=b.dataset.spread;if(RS.spread!=='off'){if(R.epub){if(RS.eflow==='scroll')RS.eflow='page'}else if(pdfFlow()==='scroll'){if(dkDesk())RS.dflow='page';else RS.flow='page'}}applyRS();if(R.epub)epRelayout();else if(R.doc){SCR.key='';renderPage()}});
 $('rTapTr').addEventListener('click',e=>{const b=e.target.closest('[data-tap]');if(b){RS.tap=b.dataset.tap;applyRS();toast(RS.tap==='1'?'🌐 Bir kelimeye dokun, Türkçesi çıksın':'Dokununca sayfa çevrilir. Çeviri için kelimeyi basılı tut.')}});
 $('rAh').addEventListener('click',e=>{const b=e.target.closest('[data-ah]');if(b){RS.ah=b.dataset.ah;applyRS()}});
-$('rStage').addEventListener('click',e=>{const wasOpen=!$('rPop').hidden;$('rPop').hidden=true;$('rModeBtn').setAttribute('aria-expanded','false');if(wasOpen||e.target.closest('a,button,input,select,textarea,[data-epl],mark.rxm'))return;if(R.epub&&(RS.tap||'1')==='1'&&!String(getSelection()||'').trim()){const w=epWordAt(e.clientX,e.clientY);if(w){RX.lp=Date.now();rxDefine(w.t,w.x,w.y);return}}if(R.epub&&EPG.on&&!String(getSelection()||'').trim()){const w=$('rStage').clientWidth,x=e.clientX-$('rStage').getBoundingClientRect().left;if(x>w*0.7)return epTurn(1);if(x<w*0.3)return epTurn(-1)}if(R.doc&&!R.epub&&!isScroll()&&$('inkBar').hidden){const w=$('rStage').clientWidth,x=e.clientX-$('rStage').getBoundingClientRect().left;if(x>w*0.7)return goPage(R.page+1);if(x<w*0.3)return goPage(R.page-1)}barsToggle()});
+$('rStage').addEventListener('click',e=>{const wasOpen=!$('rPop').hidden;$('rPop').hidden=true;$('rModeBtn').setAttribute('aria-expanded','false');if(wasOpen||e.target.closest('a,button,input,select,textarea,[data-epl],mark.rxm'))return;if(R.epub&&(RS.tap||'1')==='1'&&!String(getSelection()||'').trim()){const w=epWordAt(e.clientX,e.clientY);if(w){RX.lp=Date.now();rxDefine(w.t,w.x,w.y);return}}if(!R.epub&&R.doc&&(RS.tap||'1')==='1'&&$('inkBar').hidden&&!RX.mode){const host=e.target.closest('.pgwrap,.spage');if(host){const w=rxWordSync(host,e.clientX,e.clientY);if(w){RX.lp=Date.now();rxDefine(w,e.clientX,e.clientY);return}}}if(R.epub&&EPG.on&&!String(getSelection()||'').trim()){const w=$('rStage').clientWidth,x=e.clientX-$('rStage').getBoundingClientRect().left;if(x>w*0.7)return epTurn(1);if(x<w*0.3)return epTurn(-1)}if(R.doc&&!R.epub&&!isScroll()&&$('inkBar').hidden){const w=$('rStage').clientWidth,x=e.clientX-$('rStage').getBoundingClientRect().left;if(x>w*0.7)return goPage(R.page+1);if(x<w*0.3)return goPage(R.page-1)}barsToggle()});
 applyRS();
 
 /* Claude */
@@ -6697,7 +6697,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v263';
+const DK_VER='v264';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
@@ -8293,7 +8293,7 @@ async function rxText(n){const k=(R.book&&R.book.id)+'|'+n;if(RX.tc[k])return RX
     const keys=Object.keys(RX.tc);if(keys.length>12)delete RX.tc[keys[0]];RX.tc[k]=out;return out}catch(e){return []}}
 function rxHost(n){if(isScroll())return SCR.els[n-1]||null;const w=$('rStage').querySelector(':scope>.pgwrap:not(.flipping)');return w}
 function rxLayer(host){let L=host.querySelector(':scope>.rxl');if(!L){L=document.createElement('div');L.className='rxl';host.appendChild(L)}return L}
-function rxAttach(host,n){if(!host||R.epub)return;const L=rxLayer(host);L.dataset.p=n;L.classList.toggle('on',RX.mode);rxPaint(L,n)}
+function rxAttach(host,n){if(!host||R.epub)return;try{rxText(n)}catch(e){}const L=rxLayer(host);L.dataset.p=n;L.classList.toggle('on',RX.mode);rxPaint(L,n)}
 function rxPaint(L,n){const H=rxMine(n);L.innerHTML=H.filter(h=>h.type==='hl').map(h=>(h.rects||[]).map(r=>`<i class="rxh" data-rx="${h.id}" style="left:${r[0]*100}%;top:${r[1]*100}%;width:${r[2]*100}%;height:${r[3]*100}%;background:${h.color}"></i>`).join('')).join('')
   +H.filter(h=>h.type==='emo'||h.type==='voice').map((h,i)=>`<button type="button" class="rxe${h.type==='voice'?' rxv':''}" data-rx="${h.id}" style="left:${(h.x??0.93)*100}%;top:${(h.y??(0.04+i*0.07))*100}%" aria-label="${h.type==='voice'?'Sesli not':'İfade '+h.e}">${h.type==='voice'?'🎙':h.e}</button>`).join('')}
 function rxRepaint(){if(!R.book||$('reader').hidden)return;if(R.epub){epPaint();rxCount();return}$('rStage').querySelectorAll('.rxl').forEach(L=>rxPaint(L,+L.dataset.p));rxCount()}
@@ -8330,7 +8330,7 @@ document.addEventListener('pointercancel',e=>{const D=RX.drag;if(D&&e.pointerId=
 /* vurgu / ifade menüsü */
 function rxMenu(h,x,y){rxPopClose();const m=document.createElement('div');m.className='rxpop';m.id='rxPop';
   m.innerHTML=h.type==='hl'?`${h.text?`<p>“${esc(h.text.slice(0,160))}${h.text.length>160?'…':''}”</p>`:''}<div class="rxpc">${RX_COL.map(([c,l])=>`<button type="button" data-rxa="col" data-v="${c}" style="background:${c}" aria-label="${l}"${c===h.color?' aria-pressed="true"':''}></button>`).join('')}</div>
-   <div class="rxpa">${h.text?`<button type="button" data-rxa="quote">💬 Alıntılara ekle</button>${BS()?'<button type="button" data-rxa="exp">✨ Açıkla</button>':''}<button type="button" data-rxa="wp">🖼 Duvar kâğıdı</button>`:''}${h.text&&h.text.split(/\s+/).length<=2?`<button type="button" data-rxa="def">📖 Anlamı</button>`:''}<button type="button" data-rxa="del">🗑 Sil</button></div>`
+   <div class="rxpa">${h.text?`<button type="button" data-rxa="quote">💬 Alıntılara ekle</button>${BS()?'<button type="button" data-rxa="exp">✨ Açıkla</button>':''}<button type="button" data-rxa="wp">🖼 Duvar kâğıdı</button>`:''}${h.text&&/\p{L}/u.test(h.text)?`<button type="button" data-rxa="def">🌐 Çevir</button>`:''}<button type="button" data-rxa="del">🗑 Sil</button></div>`
    :h.type==='voice'?`<div class="rxpa"><span>🎙 ${Math.floor(h.dur/60)}:${String(h.dur%60).padStart(2,'0')}</span><button type="button" data-rxa="play">▶ Dinle</button><button type="button" data-rxa="del">🗑 Sil</button></div>`
    :`<div class="rxpa"><span style="font-size:22px">${h.e}</span><button type="button" data-rxa="del">🗑 Kaldır</button></div>`;
   m.dataset.id=h.id;document.body.appendChild(m);const W=m.offsetWidth,Hh=m.offsetHeight;m.style.left=Math.max(8,Math.min(innerWidth-W-8,x-W/2))+'px';m.style.top=Math.max(8,y-Hh-12>60?y-Hh-12:y+16)+'px'}
@@ -8344,12 +8344,15 @@ document.addEventListener('click',async e=>{const hl=e.target.closest&&e.target.
     if(k==='wp'){rxPopClose();wpDlg(h.text,R.book);return}
     if(k==='exp'){rxPopClose();qExplain(h.text,R.book&&R.book.title,R.book&&R.book.author);return}
     if(k==='quote'){try{await st.db.collection('quotes').doc().set({book:R.book.id,title:R.book.title,author:R.book.author||'',page:h.page,text:h.text,note:'',at:new Date().toISOString()});toast('💬 Alıntı defterine eklendi')}catch(x){toast('Eklenemedi')}rxPopClose();return}
-    if(k==='def'){const r=a.getBoundingClientRect();rxPopClose();rxDefine(h.text.replace(/[^\p{L}\s'’-]/gu,'').trim().split(/\s+/)[0],r.left,r.top);return}
+    if(k==='def'){const r=a.getBoundingClientRect();rxPopClose();RX.lp=Date.now();rxDefine(h.text,r.left,r.top);return}
     return}
   if($('rxPop')&&!e.target.closest('#rxPop')){rxPopClose()}
   if($('rxDef')&&!e.target.closest('#rxDef')&&Date.now()-(RX.lp||0)>700)$('rxDef').remove()},true);
 /* kelime anlamı: uzun bas */
-async function rxWordAt(host,n,cx,cy){const L=host.getBoundingClientRect(),x=(cx-L.left)/L.width,y=(cy-L.top)/L.height,T=await rxText(n);
+function rxHostN(host){return host.dataset.p?+host.dataset.p:(host.querySelector('.rxl')||{dataset:{}}).dataset.p?+host.querySelector('.rxl').dataset.p:R.page}
+function rxWordSync(host,cx,cy){const T=RX.tc[(R.book&&R.book.id)+'|'+rxHostN(host)];if(!T){rxText(rxHostN(host));return ''}return rxWordIn(T,host,cx,cy)}
+async function rxWordAt(host,n,cx,cy){return rxWordIn(await rxText(n),host,cx,cy)}
+function rxWordIn(T,host,cx,cy){const L=host.getBoundingClientRect(),x=(cx-L.left)/L.width,y=(cy-L.top)/L.height;
   const it=T.find(i=>x>=i.x1&&x<=i.x2&&y>=i.y1-0.004&&y<=i.y2+0.004);if(!it)return '';const k=Math.min(it.s.length-1,Math.max(0,Math.floor((x-it.x1)/(it.x2-it.x1)*it.s.length)));
   let a=k,b=k;const W=/[\p{L}'’-]/u;if(!W.test(it.s[k]||''))return '';while(a>0&&W.test(it.s[a-1]))a--;while(b<it.s.length-1&&W.test(it.s[b+1]))b++;return it.s.slice(a,b+1).replace(/^[-'’]+|[-'’]+$/g,'')}
 async function rxLookup(w){const q=w.toLocaleLowerCase('tr');
@@ -8391,11 +8394,22 @@ function epWordAt(cx,cy){const art=epArt();if(!art)return null;let n=null,o=0;
   try{if(epHasHl()){CSS.highlights.set('dktap',new Highlight(rg));clearTimeout(EP.tapT);EP.tapT=setTimeout(()=>{try{CSS.highlights.delete('dktap')}catch(e){}},2500)}}catch(e){}
   return {t:w,x:hit.left+hit.width/2,y:hit.top}}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-rxd="x"]')){const d=$('rxDef');d&&d.remove()}});
-(function(){const st_=$('rStage');let T=null,P=null;
-  st_.addEventListener('pointerdown',e=>{if(RX.mode||!$('inkBar').hidden||R.epub||e.button>0)return;if(e.target.closest('.rxh,.rxe'))return;const host=e.target.closest('.pgwrap,.spage');if(!host)return;
-    P={x:e.clientX,y:e.clientY};clearTimeout(T);T=setTimeout(async()=>{const n=host.dataset.p?+host.dataset.p:R.page;const w=await rxWordAt(host,n,P.x,P.y);if(w){RX.lp=Date.now();rxDefine(w,P.x,P.y)}},520)});
-  st_.addEventListener('pointermove',e=>{if(P&&Math.hypot(e.clientX-P.x,e.clientY-P.y)>10){clearTimeout(T);P=null}});
-  ['pointerup','pointercancel'].forEach(t=>st_.addEventListener(t,()=>{clearTimeout(T);P=null}));
+(function(){const st_=$('rStage');let T=null,P=null,S=null;
+  const nrm=(h,x,y)=>{const r=h.getBoundingClientRect();return [(x-r.left)/r.width,(y-r.top)/r.height]};
+  const prev=()=>{if(!S||!S.T)return;const r=S.T.length&&S.moved?rxSel(S.T,S.p0,S.p1):null;S.G.innerHTML=r?r.rects.map(q=>`<i class="rxg rxgt" style="left:${q[0]*100}%;top:${q[1]*100}%;width:${q[2]*100}%;height:${q[3]*100}%"></i>`).join(''):''};
+  const start=(host,x,y)=>{const L=rxLayer(host),G=document.createElement('div');G.className='rxgw';L.appendChild(G);S={host,G,p0:nrm(host,x,y),p1:nrm(host,x,y),x,y,T:null,moved:false};const s_=S;rxText(rxHostN(host)).then(t=>{s_.T=t;if(S===s_)prev()})};
+  const end=()=>{if(S){S.G.remove();S=null}};
+  const ok=e=>!(RX.mode||!$('inkBar').hidden||R.epub||e.button>0||e.target.closest('.rxh,.rxe'));
+  st_.addEventListener('pointerdown',e=>{end();if(!ok(e))return;const host=e.target.closest('.pgwrap,.spage');if(!host)return;
+    P={x:e.clientX,y:e.clientY,host,mouse:e.pointerType==='mouse'};clearTimeout(T);T=setTimeout(()=>{if(!P)return;RX.lp=Date.now();start(P.host,P.x,P.y);try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}},480)});
+  st_.addEventListener('pointermove',e=>{if(S){e.preventDefault();const p=nrm(S.host,e.clientX,e.clientY);if(!S.moved&&Math.hypot(e.clientX-S.x,e.clientY-S.y)<8)return;S.moved=true;S.p1=p;RX.lp=Date.now();if(!S.raf)S.raf=requestAnimationFrame(()=>{if(S){S.raf=0;prev()}});return}
+    if(P&&Math.hypot(e.clientX-P.x,e.clientY-P.y)>8){clearTimeout(T);if(P.mouse&&e.buttons===1){start(P.host,P.x,P.y);S.moved=true}P=null}});
+  st_.addEventListener('touchmove',e=>{if(S)e.preventDefault()},{passive:false});
+  st_.addEventListener('pointerup',async e=>{clearTimeout(T);P=null;if(!S)return;const s_=S;S=null;s_.G.remove();RX.lp=Date.now();const n=rxHostN(s_.host);
+    if(!s_.moved){const w=await rxWordAt(s_.host,n,s_.x,s_.y);if(w){RX.lp=Date.now();rxDefine(w,s_.x,s_.y)}return}
+    const Tt=s_.T||await rxText(n),r=Tt.length?rxSel(Tt,s_.p0,s_.p1):null;if(!r||!r.text){toast('Bu sayfada seçilebilir yazı yok (taranmış sayfa olabilir)');return}
+    const L=s_.host.getBoundingClientRect(),top=Math.min(...r.rects.map(q=>q[1])),xs=r.rects.map(q=>q[0]+q[2]/2);RX.lp=Date.now();rxDefine(r.text,L.left+L.width*(xs.reduce((a,b)=>a+b,0)/xs.length),L.top+L.height*top)});
+  st_.addEventListener('pointercancel',()=>{clearTimeout(T);P=null;end()});
   st_.addEventListener('click',e=>{if(Date.now()-(RX.lp||0)<700){e.stopPropagation();e.preventDefault()}},true);
   st_.addEventListener('contextmenu',e=>{if(e.target.closest('.pgwrap,.spage'))e.preventDefault()})})();
 
