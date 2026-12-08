@@ -1431,7 +1431,9 @@ body .bk .t{font-weight:700}
 .rxpop{position:fixed;z-index:400;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:10px 12px;box-shadow:0 18px 40px -16px rgba(0,0,0,.4);max-width:min(340px,calc(100vw - 16px));display:grid;gap:8px}
 .rxpop p{margin:0;font:italic 14px/1.45 var(--display)}.rxpc{display:flex;gap:6px}.rxpc button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(0,0,0,.08);cursor:pointer}.rxpc button[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:2px}
 .rxpa{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.rxpa button,.rxpa a{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none}
-.rxdef .rxtr{margin:0;font:500 17px/1.4 var(--display);font-style:normal}.rxdef .rxdef-ph{font:500 14px/1.4 var(--display);font-style:italic;opacity:.8}.rxdict{display:grid;gap:3px;font-size:13px;line-height:1.4}.rxdict i{opacity:.65;margin-right:4px}.rxgt{background:rgba(66,133,244,.5)!important;opacity:.75!important;mix-blend-mode:multiply}.rxseltr{flex-basis:100%;order:9;font:500 14px/1.35 var(--display);padding:2px 4px 0;border-top:1px solid var(--line)}
+.rxdef .rxtr{margin:0;font:500 17px/1.4 var(--display);font-style:normal}.rxdef .rxdef-ph{font:500 14px/1.4 var(--display);font-style:italic;opacity:.8}.rxdict{display:grid;gap:3px;font-size:13px;line-height:1.4}.rxdict i{opacity:.65;margin-right:4px}.rxgt{background:rgba(66,133,244,.5)!important;opacity:.75!important;mix-blend-mode:multiply}
+.rxocr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:999px;font-size:14px;z-index:96;box-shadow:0 4px 18px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}
+.rxocr i{font-style:normal;opacity:.7;margin-left:6px}.rxseltr{flex-basis:100%;order:9;font:500 14px/1.35 var(--display);padding:2px 4px 0;border-top:1px solid var(--line)}
 ::highlight(dktap){background:rgba(255,200,60,.45)}
 .rxdef ol{margin:0;padding-left:20px;font-size:14px;line-height:1.45;display:grid;gap:4px}.rxdef b{font:600 18px var(--display)}
 .rxemo{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.rxemo button{border:0;background:none;font-size:24px;padding:4px;border-radius:10px;cursor:pointer}.rxemo button:hover{background:var(--bg)}
@@ -3396,7 +3398,7 @@ $('rFlow').addEventListener('click',e=>{const b=e.target.closest('[data-flow]');
 $('rSpread').addEventListener('click',e=>{const b=e.target.closest('[data-spread]');if(!b)return;RS.spread=b.dataset.spread;if(RS.spread!=='off'){if(R.epub){if(RS.eflow==='scroll')RS.eflow='page'}else if(pdfFlow()==='scroll'){if(dkDesk())RS.dflow='page';else RS.flow='page'}}applyRS();if(R.epub)epRelayout();else if(R.doc){SCR.key='';renderPage()}});
 $('rTapTr').addEventListener('click',e=>{const b=e.target.closest('[data-tap]');if(b){RS.tap=b.dataset.tap;applyRS();toast(RS.tap==='1'?'🌐 Bir kelimeye dokun, Türkçesi çıksın':'Dokununca sayfa çevrilir. Çeviri için kelimeyi basılı tut.')}});
 $('rAh').addEventListener('click',e=>{const b=e.target.closest('[data-ah]');if(b){RS.ah=b.dataset.ah;applyRS()}});
-$('rStage').addEventListener('click',e=>{const wasOpen=!$('rPop').hidden;$('rPop').hidden=true;$('rModeBtn').setAttribute('aria-expanded','false');if(wasOpen||e.target.closest('a,button,input,select,textarea,[data-epl],mark.rxm'))return;if(R.epub&&(RS.tap||'1')==='1'&&!String(getSelection()||'').trim()){const w=epWordAt(e.clientX,e.clientY);if(w){RX.lp=Date.now();rxDefine(w.t,w.x,w.y);return}}if(!R.epub&&R.doc&&(RS.tap||'1')==='1'&&$('inkBar').hidden&&!RX.mode){const host=e.target.closest('.pgwrap,.spage');if(host){const w=rxWordSync(host,e.clientX,e.clientY);if(w){RX.lp=Date.now();rxDefine(w,e.clientX,e.clientY);return}}}if(R.epub&&EPG.on&&!String(getSelection()||'').trim()){const w=$('rStage').clientWidth,x=e.clientX-$('rStage').getBoundingClientRect().left;if(x>w*0.7)return epTurn(1);if(x<w*0.3)return epTurn(-1)}if(R.doc&&!R.epub&&!isScroll()&&$('inkBar').hidden){const w=$('rStage').clientWidth,x=e.clientX-$('rStage').getBoundingClientRect().left;if(x>w*0.7)return goPage(R.page+1);if(x<w*0.3)return goPage(R.page-1)}barsToggle()});
+$('rStage').addEventListener('click',e=>{const wasOpen=!$('rPop').hidden;$('rPop').hidden=true;$('rModeBtn').setAttribute('aria-expanded','false');if(wasOpen||e.target.closest('a,button,input,select,textarea,[data-epl],mark.rxm'))return;if(R.epub&&(RS.tap||'1')==='1'&&!String(getSelection()||'').trim()){const w=epWordAt(e.clientX,e.clientY);if(w){RX.lp=Date.now();rxDefine(w.t,w.x,w.y);return}}if(!R.epub&&R.doc&&(RS.tap||'1')==='1'&&$('inkBar').hidden&&!RX.mode){const host=e.target.closest('.pgwrap,.spage');if(host){const w=rxWordSync(host,e.clientX,e.clientY);if(w){RX.lp=Date.now();rxDefine(w,e.clientX,e.clientY);return}if(rxScanned(host))ocrHint()}}if(R.epub&&EPG.on&&!String(getSelection()||'').trim()){const w=$('rStage').clientWidth,x=e.clientX-$('rStage').getBoundingClientRect().left;if(x>w*0.7)return epTurn(1);if(x<w*0.3)return epTurn(-1)}if(R.doc&&!R.epub&&!isScroll()&&$('inkBar').hidden){const w=$('rStage').clientWidth,x=e.clientX-$('rStage').getBoundingClientRect().left;if(x>w*0.7)return goPage(R.page+1);if(x<w*0.3)return goPage(R.page-1)}barsToggle()});
 applyRS();
 
 /* Claude */
@@ -6697,7 +6699,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v264';
+const DK_VER='v265';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
@@ -8281,19 +8283,56 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-tz]'
 });
 window.__tz={html:(p)=>tzHtml(tzFmt(),p)};
 /* ---------- Okuyucu ekleri: vurgulama, kelime anlamı, sayfa ifadeleri, kalan süre ---------- */
-const RX={mode:false,color:'#ffe066',tc:{},sp:null,last:0,pick:null};
+const RX={mode:false,color:'#ffe066',tc:{},sp:null,last:0,pick:null,scan:{},ocrd:{},ocrP:{},ocrBusy:null,ocrFg:null,ocrHinted:null};
 const RX_COL=[['#ffe066','Sarı'],['#ffb3c7','Pembe'],['#b5e8a9','Yeşil'],['#a9d4ff','Mavi']];
 const RX_EMO=['❤️','😍','😭','😱','😂','🔥','💔','🤯','😡','🥺','🤔','✨'];
 const rxMine=(p)=>(LF.hls||[]).filter(h=>R.book&&h.book===R.book.id&&(p==null||h.page===p));
 async function rxText(n){const k=(R.book&&R.book.id)+'|'+n;if(RX.tc[k])return RX.tc[k];if(!R.doc||R.epub)return [];
-  try{const pg=await R.doc.getPage(n),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent(),out=[];
-    for(const it of tc.items){if(!it.str||!it.str.trim())continue;const [a,b,c,d,e,f]=it.transform,h=Math.hypot(c,d)||it.height||10;
+  try{const pg=await R.doc.getPage(n),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();let out=[],chars=0;
+    for(const it of tc.items){if(!it.str||!it.str.trim())continue;chars+=it.str.trim().length;const [a,b,c,d,e,f]=it.transform,h=Math.hypot(c,d)||it.height||10;
       const r=vp.convertToViewportRectangle([e,f-h*0.22,e+(it.width||0),f+h*0.9]);const x1=Math.min(r[0],r[2])/vp.width,x2=Math.max(r[0],r[2])/vp.width,y1=Math.min(r[1],r[3])/vp.height,y2=Math.max(r[1],r[3])/vp.height;
       if(x2-x1>0)out.push({s:it.str,x1,x2,y1,y2})}
+    if(chars<=30){RX.scan[k]=1;const o=await ocrGet(k);if(o){out=o;RX.ocrd[k]=1}}
     const keys=Object.keys(RX.tc);if(keys.length>12)delete RX.tc[keys[0]];RX.tc[k]=out;return out}catch(e){return []}}
+/* taranmış (yazısız) sayfalar: istenince sayfa bu cihazda okunur (Tesseract, Türkçe + İngilizce), sonuç kelime kutularıyla saklanır */
+const OCRDB={db:null,open(){if(this.db)return this.db;this.db=new Promise(ok=>{let r;try{r=indexedDB.open('dk-ocr',1)}catch(e){return ok(null)}r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null);r.onblocked=()=>ok(null)});return this.db}};
+async function ocrGet(k){const d=await OCRDB.open();if(!d)return null;return new Promise(ok=>{try{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>ok(q.result&&q.result.w||null);q.onerror=()=>ok(null)}catch(e){ok(null)}})}
+async function ocrPut(k,w){const d=await OCRDB.open();if(!d)return;try{d.transaction('p','readwrite').objectStore('p').put({w,at:Date.now()},k)}catch(e){}}
+const OCRW={w:null,p:null,t:0,prog:null,
+  async get(){clearTimeout(this.t);if(this.w)return this.w;if(this.p)return this.p;
+    this.p=(async()=>{if(!window.Tesseract)await loadScript('pdf/lib/ocr/tesseract.min.js');const abs=x=>new URL('pdf/lib/'+x,location.href).href;
+      const w=await Tesseract.createWorker(['tur','eng'],1,{workerPath:abs('ocr/worker.min.js'),corePath:abs('ocr/'),langPath:abs('ocr/lang'),gzip:true,workerBlobURL:false,logger:m=>{if(m.status==='recognizing text'&&this.prog)this.prog(m.progress)}});
+      this.w=w;return w})();try{return await this.p}finally{this.p=null}},
+  idle(){clearTimeout(this.t);this.t=setTimeout(()=>{if(this.w&&!RX.ocrBusy){try{this.w.terminate()}catch(e){}this.w=null}},180000)},
+  stop(){clearTimeout(this.t);if(this.w&&!RX.ocrBusy){try{this.w.terminate()}catch(e){}this.w=null}}};
+function ocrPill(t){let el=$('rxOcr');if(t==null){if(el)el.remove();return}if(!el){el=document.createElement('div');el.id='rxOcr';el.className='rxocr';el.setAttribute('role','status');document.body.appendChild(el)}el.innerHTML=t}
+async function rxOcr(n,fg){const doc=R.doc,id=R.book&&R.book.id,k=id+'|'+n;if(!doc||!id)return [];if(RX.ocrd[k])return RX.tc[k]||await rxText(n);
+  if(RX.ocrP[k]){if(fg){RX.ocrFg=k;ocrPill('📖 Sayfa okunuyor…')}return RX.ocrP[k]}
+  const job=(async()=>{if(fg){RX.ocrFg=k;ocrPill('📖 Sayfa okunuyor…')}while(RX.ocrBusy)await RX.ocrBusy.catch(()=>{});let res=[];
+    const run=(async()=>{const show=()=>RX.ocrFg===k;if(fg)RX.ocrFg=k;
+      if(show())ocrPill(OCRW.w?'📖 Sayfa okunuyor…':'📖 Sayfa okunuyor… <i>ilk seferde birkaç saniye</i>');
+      try{const w=await OCRW.get();const pg=await doc.getPage(n),v1=pg.getViewport({scale:1}),sc=Math.min(3,Math.max(1.5,2200/Math.max(v1.width,v1.height))),vp=pg.getViewport({scale:sc});
+        const c=document.createElement('canvas');c.width=Math.ceil(vp.width);c.height=Math.ceil(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+        await pg.render({canvasContext:x,viewport:vp}).promise;OCRW.prog=p=>{if(show())ocrPill('📖 Sayfa okunuyor… <i>%'+Math.round(p*100)+'</i>')};
+        const {data}=await w.recognize(c,{},{blocks:true,text:false});const W_=c.width,H_=c.height;c.width=c.height=1;
+        (data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>{const ly0=l.bbox.y0,ly1=l.bbox.y1;(l.words||[]).forEach(wd=>{const t=(wd.text||'').trim();if(!t||wd.confidence<20)return;
+          res.push({s:t,x1:wd.bbox.x0/W_,x2:wd.bbox.x1/W_,y1:ly0/H_,y2:ly1/H_})})})));
+        res=res.map(o=>{for(const q of['x1','x2','y1','y2'])o[q]=Math.round(o[q]*10000)/10000;return o});
+        await ocrPut(k,res);RX.ocrd[k]=1;if(fg)ocrMark(id);if(R.book&&R.book.id===id)RX.tc[k]=res}
+      catch(e){if(show())toast('Sayfa okunamadı. Sayfayı yenileyip tekrar dene.');res=[]}
+      finally{OCRW.prog=null;if(show()){RX.ocrFg=null;ocrPill(null)}OCRW.idle();setTimeout(ocrNext,300)}})();
+    RX.ocrBusy=run;try{await run}finally{if(RX.ocrBusy===run)RX.ocrBusy=null}return res})();
+  RX.ocrP[k]=job;try{return await job}finally{delete RX.ocrP[k]}}
+/* bir kez okutulduysa açılan taranmış sayfalar da arka planda okunur, dokunuş anında çalışır */
+function ocrNext(){if(!R.book||R.epub||$('reader').hidden||(RS.tap||'1')!=='1'||RX.ocrBusy||!ocrOn(R.book.id))return;for(const n of[R.page,R.page+1]){const k=R.book.id+'|'+n;if(RX.scan[k]&&!RX.ocrd[k]&&!RX.ocrP[k]){rxOcr(n,false).catch(()=>{});return}}}
+async function rxTextOcr(n,fg){const T=await rxText(n),k=(R.book&&R.book.id)+'|'+n;if(T.length||!RX.scan[k]||RX.ocrd[k])return T;return rxOcr(n,fg)}
+function rxScanned(host){const k=(R.book&&R.book.id)+'|'+rxHostN(host);return !!(RX.scan[k]&&!RX.ocrd[k])}
+function ocrOn(id){try{return JSON.parse(localStorage.getItem('dk-ocr-books')||'[]').includes(id)}catch(e){return false}}
+function ocrMark(id){try{const a=JSON.parse(localStorage.getItem('dk-ocr-books')||'[]');if(!a.includes(id)){a.push(id);localStorage.setItem('dk-ocr-books',JSON.stringify(a.slice(-300)))}}catch(e){}}
+function ocrHint(){const id=R.book&&R.book.id;if(!id||RX.ocrHinted===id||ocrOn(id))return;RX.ocrHinted=id;toast('Taranmış sayfa: çevirmek için kelimeye basılı tut, sayfa okunsun')}
 function rxHost(n){if(isScroll())return SCR.els[n-1]||null;const w=$('rStage').querySelector(':scope>.pgwrap:not(.flipping)');return w}
 function rxLayer(host){let L=host.querySelector(':scope>.rxl');if(!L){L=document.createElement('div');L.className='rxl';host.appendChild(L)}return L}
-function rxAttach(host,n){if(!host||R.epub)return;try{rxText(n)}catch(e){}const L=rxLayer(host);L.dataset.p=n;L.classList.toggle('on',RX.mode);rxPaint(L,n)}
+function rxAttach(host,n){if(!host||R.epub)return;try{rxText(n).then(()=>ocrNext())}catch(e){}const L=rxLayer(host);L.dataset.p=n;L.classList.toggle('on',RX.mode);rxPaint(L,n)}
 function rxPaint(L,n){const H=rxMine(n);L.innerHTML=H.filter(h=>h.type==='hl').map(h=>(h.rects||[]).map(r=>`<i class="rxh" data-rx="${h.id}" style="left:${r[0]*100}%;top:${r[1]*100}%;width:${r[2]*100}%;height:${r[3]*100}%;background:${h.color}"></i>`).join('')).join('')
   +H.filter(h=>h.type==='emo'||h.type==='voice').map((h,i)=>`<button type="button" class="rxe${h.type==='voice'?' rxv':''}" data-rx="${h.id}" style="left:${(h.x??0.93)*100}%;top:${(h.y??(0.04+i*0.07))*100}%" aria-label="${h.type==='voice'?'Sesli not':'İfade '+h.e}">${h.type==='voice'?'🎙':h.e}</button>`).join('')}
 function rxRepaint(){if(!R.book||$('reader').hidden)return;if(R.epub){epPaint();rxCount();return}$('rStage').querySelectorAll('.rxl').forEach(L=>rxPaint(L,+L.dataset.p));rxCount()}
@@ -8324,7 +8363,7 @@ document.addEventListener('pointermove',e=>{const D=RX.drag;if(!D||e.pointerId!=
   if(!D.raf)D.raf=requestAnimationFrame(()=>{D.raf=0;rxPreview(D)})},true);
 document.addEventListener('pointerup',async e=>{const D=RX.drag;if(!D||e.pointerId!==D.id)return;RX.drag=null;D.G.remove();const n=+D.L.dataset.p;
   const dx=Math.abs(D.p1[0]-D.p0[0]),dy=Math.abs(D.p1[1]-D.p0[1]);if(dx<0.02&&dy<0.01)return;
-  const T=D.T||await rxText(n);const r=T.length?rxSel(T,D.p0,D.p1):null;const rects=r?r.rects:rxBand(D.p0,D.p1),text=r?r.text:'';
+  const T=(D.T&&D.T.length?D.T:await rxTextOcr(n,true));const r=T.length?rxSel(T,D.p0,D.p1):null;const rects=r?r.rects:rxBand(D.p0,D.p1),text=r?r.text:'';
   await lfSet('hls',null,{type:'hl',book:R.book.id,page:n,color:RX.color,rects,text:text.slice(0,1200),at:new Date().toISOString()});toast(text?'🖍 Vurgulandı':'🖍 Vurgulandı')},true);
 document.addEventListener('pointercancel',e=>{const D=RX.drag;if(D&&e.pointerId===D.id){RX.drag=null;D.G.remove()}},true);
 /* vurgu / ifade menüsü */
@@ -8351,7 +8390,7 @@ document.addEventListener('click',async e=>{const hl=e.target.closest&&e.target.
 /* kelime anlamı: uzun bas */
 function rxHostN(host){return host.dataset.p?+host.dataset.p:(host.querySelector('.rxl')||{dataset:{}}).dataset.p?+host.querySelector('.rxl').dataset.p:R.page}
 function rxWordSync(host,cx,cy){const T=RX.tc[(R.book&&R.book.id)+'|'+rxHostN(host)];if(!T){rxText(rxHostN(host));return ''}return rxWordIn(T,host,cx,cy)}
-async function rxWordAt(host,n,cx,cy){return rxWordIn(await rxText(n),host,cx,cy)}
+async function rxWordAt(host,n,cx,cy){return rxWordIn(await rxTextOcr(n,true),host,cx,cy)}
 function rxWordIn(T,host,cx,cy){const L=host.getBoundingClientRect(),x=(cx-L.left)/L.width,y=(cy-L.top)/L.height;
   const it=T.find(i=>x>=i.x1&&x<=i.x2&&y>=i.y1-0.004&&y<=i.y2+0.004);if(!it)return '';const k=Math.min(it.s.length-1,Math.max(0,Math.floor((x-it.x1)/(it.x2-it.x1)*it.s.length)));
   let a=k,b=k;const W=/[\p{L}'’-]/u;if(!W.test(it.s[k]||''))return '';while(a>0&&W.test(it.s[a-1]))a--;while(b<it.s.length-1&&W.test(it.s[b+1]))b++;return it.s.slice(a,b+1).replace(/^[-'’]+|[-'’]+$/g,'')}
@@ -8406,8 +8445,8 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[da
     if(P&&Math.hypot(e.clientX-P.x,e.clientY-P.y)>8){clearTimeout(T);if(P.mouse&&e.buttons===1){start(P.host,P.x,P.y);S.moved=true}P=null}});
   st_.addEventListener('touchmove',e=>{if(S)e.preventDefault()},{passive:false});
   st_.addEventListener('pointerup',async e=>{clearTimeout(T);P=null;if(!S)return;const s_=S;S=null;s_.G.remove();RX.lp=Date.now();const n=rxHostN(s_.host);
-    if(!s_.moved){const w=await rxWordAt(s_.host,n,s_.x,s_.y);if(w){RX.lp=Date.now();rxDefine(w,s_.x,s_.y)}return}
-    const Tt=s_.T||await rxText(n),r=Tt.length?rxSel(Tt,s_.p0,s_.p1):null;if(!r||!r.text){toast('Bu sayfada seçilebilir yazı yok (taranmış sayfa olabilir)');return}
+    if(!s_.moved){const sc=rxScanned(s_.host),w=await rxWordAt(s_.host,n,s_.x,s_.y);if(w){RX.lp=Date.now();rxDefine(w,s_.x,s_.y)}else if(sc&&!$('reader').hidden)toast((RX.tc[R.book.id+'|'+n]||[]).length?'Sayfa okundu. Kelimeye dokununca çevirisi çıkar.':'Bu sayfada okunabilir yazı bulunamadı');return}
+    const Tt=(s_.T&&s_.T.length?s_.T:await rxTextOcr(n,true)),r=Tt.length?rxSel(Tt,s_.p0,s_.p1):null;if(!r||!r.text){toast('Bu kısımda okunabilir yazı bulunamadı');return}
     const L=s_.host.getBoundingClientRect(),top=Math.min(...r.rects.map(q=>q[1])),xs=r.rects.map(q=>q[0]+q[2]/2);RX.lp=Date.now();rxDefine(r.text,L.left+L.width*(xs.reduce((a,b)=>a+b,0)/xs.length),L.top+L.height*top)});
   st_.addEventListener('pointercancel',()=>{clearTimeout(T);P=null;end()});
   st_.addEventListener('click',e=>{if(Date.now()-(RX.lp||0)<700){e.stopPropagation();e.preventDefault()}},true);
@@ -10466,7 +10505,7 @@ function wlOff(){clearTimeout(WL.t);const s_=WL.s;WL.s=null;try{s_&&s_.release()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wlOn()});
 ['pointerdown','keydown','wheel'].forEach(ev=>document.addEventListener(ev,()=>{if($('reader')&&!$('reader').hidden)wlOn()},{passive:true,capture:true}));
 try{new MutationObserver(()=>{$('reader').hidden?wlOff():wlOn()}).observe($('reader'),{attributes:true,attributeFilter:['hidden']})}catch(e){}
-async function closeReader(){try{rthReset()}catch(e){}{const sb=document.getElementById('dkShareBar');if(sb)sb.remove()}try{rxSetMode(false);rxPopClose();ambStop();if(VN.rec)vnStop();RX.lastP=0;const e_=$('rEta');if(e_)e_.textContent=''}catch(e){}await saveMark();if(typeof ttsStop==='function')ttsStop();$('ttsBar').hidden=true;$('ttsBar').dataset.open='0';$('inkBar').hidden=true;INK.canvas=null;INK.key='';if(R.epub){Object.values(R.epub.urls).forEach(u=>URL.revokeObjectURL(u))}R.book=null;R.doc=null;R.epub=null;R.firstEpub=null;SCR.key='';SCR.io&&SCR.io.disconnect();$('rStage').classList.remove('scrollflow');$('reader').classList.remove('bars-off');$('reader').hidden=true;document.body.style.overflow='';$('rStage').innerHTML='';renderSection()}
+async function closeReader(){try{rthReset()}catch(e){}{const sb=document.getElementById('dkShareBar');if(sb)sb.remove()}try{rxSetMode(false);rxPopClose();RX.ocrFg=null;ocrPill(null);OCRW.stop();ambStop();if(VN.rec)vnStop();RX.lastP=0;const e_=$('rEta');if(e_)e_.textContent=''}catch(e){}await saveMark();if(typeof ttsStop==='function')ttsStop();$('ttsBar').hidden=true;$('ttsBar').dataset.open='0';$('inkBar').hidden=true;INK.canvas=null;INK.key='';if(R.epub){Object.values(R.epub.urls).forEach(u=>URL.revokeObjectURL(u))}R.book=null;R.doc=null;R.epub=null;R.firstEpub=null;SCR.key='';SCR.io&&SCR.io.disconnect();$('rStage').classList.remove('scrollflow');$('reader').classList.remove('bars-off');$('reader').hidden=true;document.body.style.overflow='';$('rStage').innerHTML='';renderSection()}
 $('rPrev').addEventListener('click',()=>{if(R.epub&&EPG.on)epTurn(-1);else goPage(R.page-1)});
 $('rNext').addEventListener('click',()=>{if(R.epub&&EPG.on)epTurn(1);else goPage(R.page+1)});
 $('rPage').addEventListener('change',e=>goPage(parseInt(e.target.value)||1));
