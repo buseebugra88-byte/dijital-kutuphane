@@ -1856,6 +1856,12 @@ body:has(#reader:not([hidden])) #dkRefresh,body:has(#wroom:not([hidden])) #dkRef
 @media (max-width:700px){.sechead .sh-top{padding-top:40px}
   .rbar>*:not(#rClose):not(#rTitle):not(#rModeBtn){order:2}.rbar #rTitle{min-width:48px}
   .rbar{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}.rbar::after{content:'';flex:0 0 18px;order:3}}
+.dm-on #listArea .bk,.dm-on #listArea .card{cursor:pointer;position:relative}.dm-on #listArea .bk .edit,.dm-on #listArea .bk .blinfo{display:none!important}
+.dm-on #listArea .dm-chk{display:grid;place-items:center;position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.9);border:2.5px solid #d9786c;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:17px;font-weight:700;color:#fff;pointer-events:none}
+.dm-on #listArea .dm-sel .dm-chk{background:#c4544a;border-color:#fff}.dm-on #listArea .dm-sel .dm-chk::after{content:'✓'}
+.dm-on #listArea .dm-sel img,.dm-on #listArea .bk.dm-sel .t{opacity:.55;filter:grayscale(.4)}.dm-on #listArea .card.dm-sel{outline:2.5px solid #c4544a;outline-offset:-2px}
+.dm-bar{flex-wrap:wrap}.dm-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dm-bar .btn.danger:not([disabled]){background:#c4544a;color:#fff;border-color:#c4544a}.dm-bar .btn[disabled]{opacity:.5}
+.dm-box .dm-list{margin:8px 0 12px;padding-left:20px;max-height:180px;overflow:auto}.dm-box .dm-q{display:grid;gap:8px}.dm-box #dmSure{padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--paper);color:var(--ink)}.dm-box .dm-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.dm-box .btn.danger:not([disabled]){background:#c4544a;color:#fff}.dm-box .btn[disabled]{opacity:.45}
 .lm-on #listArea .bk{cursor:pointer}
 </style>
 <link rel="stylesheet" href="ortak/tema.css?v=4">
@@ -6697,7 +6703,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v264';
+const DK_VER='v265';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
@@ -9214,8 +9220,9 @@ window.__ep2={toc:()=>R.epub&&epToc(R.epub),pg:()=>({...EPG}),turn:d=>epTurn(d),
 const QM={on:false,n:0,date:''};const LM={on:false,n:0};var QB={open:false};var CM={on:false,n:0};
 function qmToday(){const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
 function qmBar(){if(st.tab==='roman')return '';
+  if(DM.on)return dmBar();
   if(CM.on)return `<div class="qm-bar"><div><b>🙈 Kapak gizle</b><span>Görmek istemediğin kapaklara dokun, yerine sade kapak gelir. Tekrar dokunursan eski kapak geri gelir.${CM.n?` <b>${CM.n} kapak</b> değişti.`:''}</span></div><button class="btn primary" type="button" data-cm="off">Bitti</button></div>`;
-  if(LM.on)return lmBar();if(TM.on)return tmBar();if(!QM.on)return `<div class="qm-bar off${QB.open?' open':''}"><button class="btn qb-tog" type="button" data-qbtog>${QB.open?'✕ Kapat':'🧰 Araçlar'}</button><button class="btn" type="button" data-aihub>✨ Yapay zekâ</button>${(()=>{const n=blCount();return BL.busy?`<button class="btn" type="button" id="blLibBtn" data-blstop>📖 ${esc(BL.msg||'')} — durdur</button>`:n?`<button class="btn" type="button" id="blLibBtn" data-blbulk>📖 ${n} kitabın tanıtımını bul</button>`:''})()}<button class="btn" type="button" data-lm="on">🌍 Dili hızlı ayarla</button><button class="btn" type="button" data-tm="on">🏷 Hızlı tür ver</button><button class="btn" type="button" data-qm="on">✅ Bitenleri hızlı işaretle</button><button class="btn" type="button" data-cm="on">🙈 Kapak gizle</button></div>`;
+  if(LM.on)return lmBar();if(TM.on)return tmBar();if(!QM.on)return `<div class="qm-bar off${QB.open?' open':''}"><button class="btn qb-tog" type="button" data-qbtog>${QB.open?'✕ Kapat':'🧰 Araçlar'}</button><button class="btn" type="button" data-aihub>✨ Yapay zekâ</button>${(()=>{const n=blCount();return BL.busy?`<button class="btn" type="button" id="blLibBtn" data-blstop>📖 ${esc(BL.msg||'')} — durdur</button>`:n?`<button class="btn" type="button" id="blLibBtn" data-blbulk>📖 ${n} kitabın tanıtımını bul</button>`:''})()}<button class="btn" type="button" data-lm="on">🌍 Dili hızlı ayarla</button><button class="btn" type="button" data-tm="on">🏷 Hızlı tür ver</button><button class="btn" type="button" data-qm="on">✅ Bitenleri hızlı işaretle</button><button class="btn" type="button" data-cm="on">🙈 Kapak gizle</button><button class="btn" type="button" data-dm="on">🗑 Hızlı sil</button></div>`;
   return `<div class="qm-bar"><div><b>✅ Hızlı işaretleme</b><span>Bitirdiğin kitapların kapağına dokun; yeniden dokunursan geri alınır.${QM.n?` <b>${QM.n} kitap</b> işaretlendi.`:''}</span></div>
     <label class="qm-date">Bitirme tarihi <input type="date" id="qmDate" value="${esc(QM.date||qmToday())}" max="${qmToday()}"></label><button class="btn primary" type="button" data-qm="off">Bitti</button></div>`}
 function qmSet(on){QM.on=on;if(on&&TM.on){TM.on=false;document.body.classList.remove('tm-on')}if(on){LM.on=false;document.body.classList.remove('lm-on')}if(on){QM.n=0;QM.date=QM.date||qmToday()}document.body.classList.toggle('qm-on',on);renderList()}
@@ -9249,6 +9256,42 @@ async function lmToggle(id){const b=st.books.find(x=>x.id===id);if(!b||!st.db)re
 $('listArea').addEventListener('click',e=>{const q=e.target.closest('[data-lm]');if(q){e.stopPropagation();lmSet(q.dataset.lm==='on');return}
   if(!LM.on)return;const bk=e.target.closest('[data-bk]');if(!bk)return;e.preventDefault();e.stopPropagation();lmToggle(bk.dataset.bk)},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LM.on)lmSet(false)});
+/* ---------- 🗑 v265: Hızlı sil — kapaklara dokunup seç, tek tuşla sil; "Tüm kütüphaneyi seç" ile hepsini temizle. Romanlar (Yazar köşesi) hiç seçilmez ---------- */
+var DM={on:false,sel:new Set(),busy:false};
+function dmPool(){return (st.books||[]).filter(b=>b.kind!=='roman')}
+function dmBar(){setTimeout(dmMarks,0);const n=DM.sel.size,vis=filtered().filter(b=>b.kind!=='roman'),all=dmPool();
+  const visAll=vis.length&&vis.every(b=>DM.sel.has(b.id));
+  return `<div class="qm-bar dm-bar"><div><b>🗑 Hızlı sil</b><span>Silmek istediğin kitapların kapağına dokun; yeniden dokunursan seçim kalkar. Yazar köşesindeki romanların silinmez.${n?` <b>${n} kitap</b> seçildi.`:''}</span></div>
+    <div class="dm-acts">${vis.length&&vis.length<all.length?`<button class="btn" type="button" data-dmall="vis">${visAll?'Bu sayfadakileri bırak':`Bu sayfadakileri seç (${vis.length})`}</button>`:''}<button class="btn" type="button" data-dmall="all">${all.length&&all.every(b=>DM.sel.has(b.id))?'Seçimi kaldır':`🧹 Tüm kütüphaneyi seç (${all.length})`}</button>
+    <button class="btn danger" type="button" data-dmgo${n?'':' disabled'}>🗑 ${n?n+' kitabı ':''}sil</button><button class="btn primary" type="button" data-dm="off">Bitti</button></div></div>`}
+function dmMarks(){if(!DM.on)return;document.querySelectorAll('#listArea [data-bk],#listArea .card[data-id]').forEach(el=>{const id=el.dataset.bk||el.dataset.id;el.classList.toggle('dm-sel',DM.sel.has(id));if(!el.querySelector('.dm-chk')){const s=document.createElement('span');s.className='dm-chk';s.setAttribute('aria-hidden','true');el.appendChild(s)}})}
+function dmSet(on){DM.on=on;DM.sel=new Set();if(on){QM.on=false;TM.on=false;LM.on=false;CM.on=false;QB.open=false;document.body.classList.remove('qm-on','tm-on','lm-on')}document.body.classList.toggle('dm-on',on);renderList()}
+function dmToggle(id){const b=st.books.find(x=>x.id===id);if(!b)return;if(b.kind==='roman'){toast('Kendi romanların buradan silinmez');return}
+  DM.sel.has(id)?DM.sel.delete(id):DM.sel.add(id);keepScroll(renderList,id)}
+function dmAsk(){const L=st.books.filter(b=>DM.sel.has(b.id)&&b.kind!=='roman');if(!L.length)return;const n=L.length,all=n>=dmPool().length;
+  const files=L.filter(b=>bookAssetIds(b).length).length;
+  msModal(`<h3>${all?'🧹 Kütüphanen temizlensin mi?':`🗑 ${n} kitap silinsin mi?`}</h3>
+    <p>${all?`Kütüphanendeki <b>${n} kitabın hepsi</b>`:`Seçtiğin <b>${n} kitap</b>`}${files?`, ${files} tanesinin bu cihazdaki dosyasıyla (PDF/EPUB) birlikte,`:''} <b>kalıcı olarak</b> silinecek. Okuma ilerlemesi, vurgular ve notları da gider. Bu işlem geri alınamaz.</p>
+    <p class="hint">Yazar köşesindeki romanların ve alıntı defterin olduğu gibi kalır.</p>
+    <ul class="dm-list">${L.slice(0,6).map(b=>`<li>${esc(b.title||'Adsız')}${b.author?` <small class="hint">· ${esc(b.author)}</small>`:''}</li>`).join('')}${n>6?`<li class="hint">… ve ${n-6} kitap daha</li>`:''}</ul>
+    <div class="dm-q">${all?`<label class="hint" for="dmSure">Emin olmak için <b>SİL</b> yaz</label><input id="dmSure" autocomplete="off" autocapitalize="characters" placeholder="SİL">`:''}
+    <div class="dm-btns"><button class="btn" type="button" data-ms="close">Vazgeç</button><button class="btn danger" type="button" data-dmyes${all?' disabled':''}>Evet, ${n} kitabı kalıcı sil</button></div></div>`,'dm-box');
+  const m=$('msModal');if(!m)return;m.addEventListener('click',e=>{if(e.target.closest('[data-ms="close"]'))msClose()});
+  const inp=m.querySelector('#dmSure'),yes=m.querySelector('[data-dmyes]');if(inp){inp.addEventListener('input',()=>{yes.disabled=!['sil','sıl'].includes(trLow(inp.value.trim()))});setTimeout(()=>inp.focus(),50)}
+  yes.addEventListener('click',()=>{if(yes.disabled)return;msClose();dmRun(L)})}
+async function dmRun(L){if(!st.db||DM.busy)return;DM.busy=true;let n=0,fail=0;const gone=new Set();toast(`${L.length} kitap siliniyor…`);
+  for(const b of L){try{await st.db.collection('books').doc(b.id).delete();gone.add(b.id);n++;
+      if(st.assets){for(const id of bookAssetIds(b)){try{await st.assets.delete(id)}catch(e){}}if(b.coverId){try{await st.assets.delete(b.coverId)}catch(e){}}}}catch(e){fail++}}
+  try{const k='dk-ocr-books',o=JSON.parse(localStorage.getItem(k)||'null');if(o&&typeof o==='object'){if(Array.isArray(o))localStorage.setItem(k,JSON.stringify(o.filter(x=>!gone.has(x))));else{gone.forEach(id=>delete o[id]);localStorage.setItem(k,JSON.stringify(o))}}}catch(e){}
+  try{const left=(st.books||[]).filter(b=>!gone.has(b.id));if(!left.some(b=>b.kind!=='roman'))indexedDB.deleteDatabase('dk-ocr');else dmOcrDrop(gone)}catch(e){}
+  st.books=(st.books||[]).filter(b=>!gone.has(b.id));DM.busy=false;dmSet(false);try{renderTabs()}catch(e){}
+  toast(fail?`${n} kitap silindi, ${fail} tanesi silinemedi`:`${n} kitap silindi ✓`)}
+function dmOcrDrop(gone){try{const rq=indexedDB.open('dk-ocr');rq.onupgradeneeded=()=>{try{rq.transaction.abort()}catch(e){}};rq.onsuccess=()=>{const db=rq.result;try{[...db.objectStoreNames].forEach(sn=>{const tx=db.transaction(sn,'readwrite'),os=tx.objectStore(sn);const c=os.openCursor();c.onsuccess=()=>{const cu=c.result;if(!cu)return;const k=String(cu.key).split('|')[0];if(gone.has(k))cu.delete();cu.continue()}})}catch(e){}setTimeout(()=>{try{db.close()}catch(e){}},3000)};rq.onerror=()=>{}}catch(e){}}
+$('listArea').addEventListener('click',e=>{const q=e.target.closest('[data-dm]');if(q){e.stopPropagation();dmSet(q.dataset.dm==='on');return}
+  if(!DM.on)return;const a=e.target.closest('[data-dmall]');if(a){e.stopPropagation();const L=(a.dataset.dmall==='all'?dmPool():filtered().filter(b=>b.kind!=='roman')).map(b=>b.id);const every=L.length&&L.every(id=>DM.sel.has(id));L.forEach(id=>every?DM.sel.delete(id):DM.sel.add(id));renderList();return}
+  if(e.target.closest('[data-dmgo]')){e.stopPropagation();dmAsk();return}
+  const bk=e.target.closest('[data-bk],.card[data-id]');if(!bk)return;e.preventDefault();e.stopPropagation();dmToggle(bk.dataset.bk||bk.dataset.id)},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&DM.on&&!$('msModal'))dmSet(false)});
 /* ---------- 📖 Tanıtımlar + 🃏 3 aday + sürükle-bırak ---------- */
 const BL={lang:'',busy:false};
 function blStrip(h){const d=document.createElement('div');d.innerHTML=String(h||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/p>/gi,'\n\n');return (d.textContent||'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()}
