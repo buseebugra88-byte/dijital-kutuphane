@@ -42,6 +42,15 @@ Bu depo sadece uygulamanın kodunu içerir, kitapların ve notların burada değ
 - **Kod mentoru:** Python kodu tarayıcıda Pyodide 0.27.7 ile ayrı bir işçide çalışır (10 sn sınır, sonsuz döngüde işçi kapatılıp yeniden açılır); 3 kademeli ipucu ve kavram takibi.
 - **Saklama:** IndexedDB (`ogrenme-asistani`); Ayarlar → Yedek al / Yedekten yükle. Gemini anahtarı `ortak/gemini.js` üzerinden Veri Analisti ile ortaktır.
 
+## Açık İstatistik
+
+`istatistik/`: SPSS'e benzer menü ve diyaloglarla çalışan ücretsiz istatistik uygulaması (tek HTML dosyası). Kütüphanede Uygulamalarım'dan açılır; ayrı olarak ana ekrana da eklenebilir. Veri tarayıcıdan çıkmaz.
+
+- **Analizler:** frekans, betimsel, keşfet (Shapiro-Wilk, Lilliefors), çapraz tablo ve ki-kare (Fisher, kappa), t testleri, tek yönlü ANOVA (Tukey, Bonferroni, Games-Howell, Welch), tekrarlı ölçümler / karma ANOVA (Mauchly, Greenhouse-Geisser), korelasyon, doğrusal regresyon, Cronbach alfa, ICC, Bland-Altman, Mann-Whitney U, Kruskal-Wallis, Wilcoxon, değişken hesaplama ve ters kodlama.
+- **Çıktı:** her blokta adımlar, APA 7 tablolar ve raporlama cümlesi; Word'e kopyalama.
+- **Google Docs / Sheets düğmeleri** yalnızca claude.ai sürümünde çalışır; burada açıklayıcı bir uyarı verir.
+- Excel okuyucu `veri/lib/xlsx.full.min.js` (SheetJS 0.18.5) ile ortaktır; bulunamazsa cdnjs'ten yüklenir.
+
 ## Sürüm yükseltme (geliştirici notu)
 index.html değiştiğinde üçü birlikte yükseltilir: `index.html` içindeki `DK_VER`, `sw.js` içindeki `kutuphane-vN` ve `version.json` (`{"v":"vN"}`). Uygulamadaki "Yeni sürüm hazır" uyarısı yalnızca `version.json`a bakar; sadece `mektup.html` gibi diğer sayfalar değiştiyse `sw.js` yükseltmek yeterli, `version.json`a dokunma.
 

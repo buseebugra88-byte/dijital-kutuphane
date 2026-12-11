@@ -1,6 +1,6 @@
 // Dijital Kütüphanem — çevrimdışı çalışma (service worker)
 // Sürüm yükseltirken: C'yi, index.html'deki DK_VER'i ve version.json'u birlikte değiştir.
-const C='kutuphane-v265';
+const C='kutuphane-v266';
 const ONBELLEK=[
   './','./ortak/tema.css','./ortak/jszip.min.js','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./config.js','./gizlilik.html',
   './mektup/','./mektup/manifest.webmanifest','./mektup/icon-192.png','./mektup/icon-180.png',
@@ -20,7 +20,9 @@ const ONBELLEK=[
   './veri/lib/duckdb.min.js','./veri/lib/chart.umd.min.js','./veri/lib/marked.min.js','./veri/lib/purify.min.js','./veri/lib/xlsx.full.min.js',
   // Öğrenme Asistanı (Python motoru Pyodide ilk kod çalıştırmada önbelleğe girer)
   './ortak/gemini.js','./ogrenme/','./ogrenme/manifest.webmanifest','./ogrenme/icon-192.png','./ogrenme/icon-180.png','./ogrenme/style.css','./ogrenme/motor.js','./ogrenme/app.js','./ogrenme/kod-isci.js',
-  './ogrenme/lib/marked.min.js','./ogrenme/lib/purify.min.js'
+  './ogrenme/lib/marked.min.js','./ogrenme/lib/purify.min.js',
+  // Açık İstatistik (Excel okuyucu Veri Analisti ile ortak)
+  './istatistik/','./istatistik/manifest.webmanifest','./istatistik/icon-192.png','./istatistik/icon-180.png'
 ];
 // Her dosya ayrı eklenir: biri eksik olsa bile geri kalanı önbelleğe girer.
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(ONBELLEK.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))).then(()=>self.skipWaiting()))});

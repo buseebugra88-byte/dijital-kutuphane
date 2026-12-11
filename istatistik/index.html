@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1f3a5f"><title>Açık İstatistik</title>
+<meta name="claude:search" content="Tarayıcıda çalışan ücretsiz bir istatistik programı: Excel, CSV veya Google E-Tablolar verisi açılır, Analiz menüsünden test seçilir, açılan pencerede değişkenler kutulara taşınır ve sonuçlar APA biçimli tablolar olarak Çıktı penceresinde görünür; çıktılar Google Docs’a, veriler Google Sheets’e gönderilebilir. Veri görünümü, değişken görünümü, menü çubuğu ve çıktı gezgini olan masaüstü istatistik paketlerine benzer. t testleri, ANOVA, korelasyon, ki-kare, regresyon, Cronbach alfa ve parametrik olmayan testleri içerir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, calm and exact, like a desktop statistics package a student already knows
+   IDEA a lab workbench: data sheet on one side, a printed APA output report on the other, menus on top
+   PICTURE the live data grid and the output report with real tables, both open at load
+   COLOUR white sheet, black ink, one signal red for focus and the active thing, quiet greys for chrome
+   TYPE Archivo (wide, bold) for titles and menus; Archivo for text; tables in a serif-free report face
+   LAYOUT menu bar + toolbar on top; data window left, output window right at >=1200px; one window at a time below, switched from the toolbar */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f0f10);--ink:light-dark(#141414,#ececec);--mute:light-dark(#646464,#9c9c9c);--line:light-dark(#dcdcdc,#2d2d30);--chrome:light-dark(#f3f3f3,#18181a);--chrome2:light-dark(#e9e9e9,#222225);--red:light-dark(#d90429,#ff5a6e);--redbg:light-dark(#fde8eb,#3a1519);--sel:light-dark(#ffe1e6,#4a1c23);--paper:light-dark(#fff,#141416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+#app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+.top{display:flex;align-items:stretch;gap:8px;border-bottom:1px solid var(--line);background:var(--bg);padding:0 12px;position:relative;z-index:30}
+.brand{display:flex;align-items:center;gap:8px;padding:8px 6px 8px 0;white-space:nowrap;flex:none}
+@media(max-width:1100px){#fname{display:none}}
+.brand b{font-weight:800;font-stretch:115%;font-size:17px;letter-spacing:-.01em}
+.brand svg{width:22px;height:22px;flex:none}
+#fname{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;max-width:22ch}
+.menu{display:flex;overflow-x:auto;scrollbar-width:none}
+.menu>div{position:relative}
+.mt{flex:none;border:0;background:none;padding:0 12px;height:100%;min-height:44px;font-weight:600;font-size:14px;border-bottom:3px solid transparent}
+.mt[aria-expanded=true],.mt:hover{background:var(--chrome);border-bottom-color:var(--red)}
+.dd{position:fixed;min-width:250px;background:var(--paper);border:1px solid var(--line);box-shadow:0 8px 24px rgb(0 0 0/.16);padding:4px 0;list-style:none;margin:0;z-index:50}
+.dd ul{list-style:none;margin:0;padding:4px 0;position:absolute;left:100%;top:-5px;min-width:270px;background:var(--paper);border:1px solid var(--line);box-shadow:0 8px 24px rgb(0 0 0/.16);display:none}
+.dd li{position:relative}
+.dd li:hover>ul,.dd li.open>ul{display:block}
+.mi{display:flex;justify-content:space-between;gap:16px;width:100%;border:0;background:none;text-align:left;padding:8px 16px;font-size:14px;min-height:36px}
+.mi:hover,.mi:focus-visible,.dd li.open>.mi{background:var(--red);color:#fff;outline:0}
+.dd hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.tool{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 12px;background:var(--chrome);border-bottom:1px solid var(--line)}
+.tb{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:6px 12px;min-height:36px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.tb:hover{border-color:var(--ink)}
+.tb svg{width:16px;height:16px}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.wsw{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.wsw button{border:0;background:var(--bg);padding:6px 12px;min-height:36px;font-size:14px}
+.wsw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tool label{font-size:13px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.tool select{border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:4px 6px;min-height:36px;font-size:14px}
+.priv{margin-left:auto;font-size:12.5px;color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
+.win{display:grid;min-height:0;background:var(--bg)}
+.win[hidden]{display:none}
+@media(min-width:1200px){main{grid-template-columns:minmax(0,46fr) minmax(0,54fr)}.win[hidden]{display:grid}.wsw{display:none}#wData{border-right:1px solid var(--line)}}
+#wData{grid-template-rows:auto minmax(0,1fr) auto}
+.wt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line);background:var(--chrome)}
+.wt b{color:var(--ink);font-weight:700;font-stretch:110%}
+.grid{overflow:auto}
+.grid table{border-collapse:separate;border-spacing:0;font-size:14px;font-variant-numeric:tabular-nums}
+.grid th,.grid td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;white-space:nowrap}
+.grid thead th{position:sticky;top:0;background:var(--chrome2);font-weight:600;padding:6px 10px;text-align:left;z-index:2;font-size:13px}
+.grid tbody th{position:sticky;left:0;background:var(--chrome);color:var(--mute);font-weight:500;padding:0 8px;text-align:right;font-size:12.5px;z-index:1;min-width:44px}
+.grid thead th:first-child{left:0;z-index:3}
+.grid input,.grid select{border:0;background:transparent;padding:6px 10px;width:100%;min-width:90px;font-size:14px}
+.grid input:focus,.grid select:focus{outline:2px solid var(--red);outline-offset:-2px;background:var(--bg)}
+.grid td.nm input{text-align:right}
+.grid td.ro{padding:6px 10px;color:var(--ink)}
+.grid .wide{min-width:200px}
+.vtabs{display:flex;gap:0;border-top:1px solid var(--line);background:var(--chrome)}
+.vtabs button{border:0;border-right:1px solid var(--line);background:none;padding:8px 16px;min-height:40px;font-size:14px}
+.vtabs button[aria-selected=true]{background:var(--bg);font-weight:700;box-shadow:inset 0 3px 0 var(--red)}
+#wOut{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.obody{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:0}
+#nav{overflow:auto;border-right:1px solid var(--line);background:var(--chrome);padding:8px 0;font-size:13px}
+#nav a{display:block;padding:4px 12px;color:var(--ink);text-decoration:none;border-left:3px solid transparent}
+#nav a.t{padding-left:24px;color:var(--mute)}
+#nav a:hover{border-left-color:var(--red);background:var(--bg)}
+#out{overflow:auto;padding:20px clamp(12px,3vw,36px) 80px;background:var(--paper)}
+@media(max-width:760px){.obody{grid-template-columns:minmax(0,1fr)}#nav{display:none}}
+.empty{color:var(--mute);max-width:52ch;padding:24px 0}
+.blk{border-top:3px solid var(--ink);padding:14px 0 26px;margin-bottom:8px}
+.bh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.bh h3{margin:0;font-size:22px;font-weight:800;font-stretch:112%;line-height:1.15;letter-spacing:-.01em}
+.bh .meta{display:block;font-size:12.5px;color:var(--mute);font-weight:400;font-stretch:100%;margin-top:4px}
+.bt{display:flex;gap:6px}
+.bt button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:4px 10px;min-height:34px;font-size:13px}
+.bt button:hover{border-color:var(--ink)}
+.steps{margin:12px 0 4px;background:var(--chrome);border-left:3px solid var(--red);padding:8px 14px;font-size:14px}
+.steps summary{cursor:pointer;font-weight:700;min-height:28px}
+.steps ol{margin:6px 0 2px;padding-left:22px}
+.steps li{margin:2px 0}
+.steps q{quotes:"“" "”";font-weight:600}
+.apa{margin:22px 0 0}
+.apa .tn{font-weight:700}
+.apa .tt{font-style:italic;margin-bottom:6px}
+.scroll{overflow-x:auto}
+.apa table{border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums;min-width:min(100%,420px)}
+.apa th,.apa td{padding:5px 12px;text-align:right;white-space:nowrap;font-weight:400}
+.apa th:first-child,.apa td.l{text-align:left}
+.apa th.c{text-align:center}
+.apa thead tr:first-child th{border-top:2px solid var(--ink)}
+.apa thead tr:last-child th{border-bottom:1px solid var(--ink)}
+.apa thead th.u{border-bottom:1px solid var(--ink)}
+.apa tbody tr:last-child td{border-bottom:2px solid var(--ink)}
+.apa tr.sub td{border-top:1px solid var(--line)}
+.apa td.b{font-weight:700}
+.apa .note{font-size:13.5px;margin:6px 0 0;max-width:80ch}
+#out.classic .apa table{border:1px solid var(--line)}
+#out.classic .apa th{background:var(--chrome2);border:1px solid var(--line)!important;font-weight:600}
+#out.classic .apa td{border:1px solid var(--line)!important}
+.rep{margin:16px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:4px;max-width:86ch;font-size:15px}
+.rep b{display:block;font-size:13px;color:var(--red);margin-bottom:2px}
+.warn{margin:12px 0 0;padding:10px 14px;background:var(--redbg);border-radius:4px;max-width:86ch}
+.chart{margin-top:18px;max-width:640px}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{font:12px Archivo,sans-serif;fill:var(--ink)}
+.chart .ax{stroke:var(--mute);stroke-width:1}
+.chart .bar{fill:var(--ink);opacity:.82}
+.chart .cur{fill:none;stroke:var(--red);stroke-width:2.5}
+.chart .ttl{font-weight:700;font-size:13px}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.32);display:grid;place-items:center;z-index:100;padding:12px}
+.dlg{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 20px 60px rgb(0 0 0/.3);width:min(760px,100%);max-height:calc(100% - 8px);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.dlg.sm{width:min(460px,100%)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--chrome);border-radius:6px 6px 0 0}
+.dh h2{margin:0;font-size:17px;font-weight:800;font-stretch:110%}
+.x{border:0;background:none;font-size:22px;width:40px;height:40px;line-height:1}
+.db{overflow:auto;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) auto;gap:14px;align-items:start}
+.dlg.sm .db{display:block}
+.vlist{border:1px solid var(--line);border-radius:4px;height:300px;overflow:auto;padding:4px;background:var(--bg)}
+.vi{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;padding:5px 8px;border-radius:3px;font-size:14px;min-height:32px}
+.vi svg{width:16px;height:16px;flex:none;color:var(--mute)}
+.vi[aria-pressed=true]{background:var(--red);color:#fff}
+.vi[aria-pressed=true] svg{color:#fff}
+.vi .nm2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cap{font-size:13px;font-weight:700;margin:0 0 4px}
+.boxes{display:grid;gap:12px}
+.brow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:start}
+.arr{width:44px;height:44px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:20px;margin-top:22px}
+.arr:hover{border-color:var(--red);color:var(--red)}
+.box .vlist{height:auto;min-height:44px;max-height:170px}
+.box.one .vlist{max-height:44px;overflow:hidden}
+.subs{display:grid;gap:8px;min-width:150px}
+.subs button,.df button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:6px 12px;min-height:40px;font-size:14px;text-align:left}
+.subs button:hover,.df button:hover{border-color:var(--ink)}
+.mo{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 22px;border-top:1px solid var(--line);padding-top:12px}
+.opt{display:flex;align-items:center;gap:8px;font-size:14px;min-height:36px}
+.opt input[type=checkbox],.opt input[type=radio]{width:18px;height:18px;accent-color:var(--red)}
+.opt input[type=number],.opt input[type=text],.opt select{border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:6px 8px;font-size:16px;width:9em}
+.og{border:1px solid var(--line);border-radius:4px;padding:6px 12px 8px;margin:0 0 10px}
+.og legend{font-size:13px;font-weight:700;padding:0 4px}
+.df{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:10px 16px;border-top:1px solid var(--line);background:var(--chrome);border-radius:0 0 6px 6px}
+.df .ok{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700;min-width:96px;text-align:center}
+.df .ok:hover{background:var(--red);border-color:var(--red)}
+.hint{grid-column:1/-1;font-size:13.5px;color:var(--mute);margin:0}
+.msg{grid-column:1/-1;color:var(--red);font-size:14px;margin:0;min-height:1em}
+.help{grid-column:1/-1;background:var(--chrome);border-radius:4px;padding:10px 14px;font-size:14px;margin:0}
+textarea{width:100%;min-height:220px;border:1px solid var(--line);border-radius:4px;padding:8px;font:14px/1.4 ui-monospace,monospace;background:var(--bg)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:4px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:200}
+#toast.on{opacity:1}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media(max-width:700px){
+ .db{grid-template-columns:minmax(0,1fr)}
+ .vlist{height:180px}
+ .subs{grid-template-columns:repeat(auto-fit,minmax(9em,1fr))}
+ .dd{left:0!important;right:0;max-height:70vh;overflow:auto}
+ .dd ul{position:static;box-shadow:none;border:0;border-left:3px solid var(--line);margin-left:16px;min-width:0}
+ .dd li:hover>ul{display:none}.dd li.open>ul{display:block}
+ .priv{display:none}
+ .brand #fname{display:none}
+ .top{flex-wrap:wrap;padding:0}
+ .brand{padding:8px 12px 0;width:100%}
+ .menu{width:100%;padding:0 4px}
+ .mt{flex:none;padding:0 10px}
+ .tool{gap:6px 4px}
+ .tool label{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="top">
+ <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="13" width="5" height="9" fill="currentColor"/><rect x="9.5" y="6" width="5" height="16" fill="#d90429"/><rect x="17" y="2" width="5" height="20" fill="currentColor"/></svg><b>Açık İstatistik</b><span id="fname"></span></div>
+ <nav class="menu" id="menu" aria-label="Menü"></nav>
+</header>
+<div class="tool">
+ <button class="tb" data-cmd="open" title="Excel veya CSV dosyası aç"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 4.5v9h13v-8h-7l-1.5-2h-4.5z"/></svg>Aç</button>
+ <button class="tb" data-cmd="paste">Yapıştır</button>
+ <button class="tb" data-cmd="gsopen">Google Sheets’ten aç</button>
+ <button class="tb" data-cmd="sample">Örnek veri</button>
+ <span class="sep"></span>
+ <div class="wsw" role="group" aria-label="Pencere"><button id="swD" aria-pressed="true" data-cmd="vdata">Veri</button><button id="swO" aria-pressed="false" data-cmd="vout">Çıktı</button></div>
+ <label>Ondalık <select id="dec"><option value=".">nokta (2.45)</option><option value=",">virgül (2,45)</option></select></label>
+ <label>Tablo <select id="tstyle"><option value="apa">APA 7</option><option value="classic">Kılavuz çizgili</option></select></label>
+ <span class="priv">Verileriniz yalnızca bu tarayıcıda işlenir, hiçbir yere gönderilmez.</span>
+</div>
+<main>
+ <section class="win" id="wData" aria-label="Veri Düzenleyici">
+  <div class="wt"><span><b>Veri Düzenleyici</b> · <span id="dinfo"></span></span><button class="tb" data-cmd="gsexport" style="min-height:30px;padding:3px 10px;font-size:13px">Sheets’e aktar</button><label class="opt" style="min-height:0"><input type="checkbox" id="showl"> Değer etiketlerini göster</label></div>
+  <div class="grid" id="grid"></div>
+  <div class="vtabs" role="tablist"><button role="tab" id="tD" aria-selected="true" data-cmd="vdata">Veri Görünümü</button><button role="tab" id="tV" aria-selected="false" data-cmd="vvar">Değişken Görünümü</button></div>
+ </section>
+ <section class="win" id="wOut" aria-label="Çıktı Görüntüleyici" hidden>
+  <div class="wt"><span><b>Çıktı Görüntüleyici</b></span><span class="bt"><button data-cmd="gdocall">Google Docs’a gönder</button><button data-cmd="copyall">Tümünü kopyala</button><button data-cmd="clearout">Temizle</button></span></div>
+  <div class="obody"><nav id="nav" aria-label="Çıktı gezgini"></nav><div id="out"></div></div>
+ </section>
+</main>
+<div id="modal"></div>
+<div id="toast" role="status"></div>
+<input type="file" id="file" accept=".csv,.txt,.tsv,.xlsx,.xls,.ods" hidden>
+</div>
+<script src="../veri/lib/xlsx.full.min.js"></script><script>window.XLSX||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>')</script>
+<script>
+const St=(()=>{
+const LZ=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+function lgamma(x){if(x<0.5)return Math.log(Math.PI/Math.abs(Math.sin(Math.PI*x)))-lgamma(1-x);x-=1;let a=LZ[0];const t=x+7.5;for(let i=1;i<9;i++)a+=LZ[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)}
+const TINY=1e-300;
+function betacf(a,b,x){const qab=a+b,qap=a+1,qam=a-1;let c=1,d=1-qab*x/qap;if(Math.abs(d)<TINY)d=TINY;d=1/d;let h=d;for(let m=1;m<=5000;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<TINY)d=TINY;c=1+aa/c;if(Math.abs(c)<TINY)c=TINY;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<TINY)d=TINY;c=1+aa/c;if(Math.abs(c)<TINY)c=TINY;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-15)break}return h}
+function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+function gser(a,x){let ap=a,s=1/a,del=s;for(let n=0;n<5000;n++){ap++;del*=x/ap;s+=del;if(Math.abs(del)<Math.abs(s)*1e-16)break}return s*Math.exp(-x+a*Math.log(x)-lgamma(a))}
+function gcf(a,x){let b=x+1-a,c=1/TINY,d=1/b,h=d;for(let i=1;i<5000;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<TINY)d=TINY;c=b+an/c;if(Math.abs(c)<TINY)c=TINY;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-16)break}return Math.exp(-x+a*Math.log(x)-lgamma(a))*h}
+function gammq(a,x){if(x<=0)return 1;return x<a+1?1-gser(a,x):gcf(a,x)}
+const pt2=(t,df)=>!isFinite(t)?0:ibeta(df/(df+t*t),df/2,0.5);
+const pF=(F,d1,d2)=>!(F>0)?1:ibeta(d2/(d2+d1*F),d2/2,d1/2);
+const pchi=(x,df)=>!(x>0)?1:gammq(df/2,x/2);
+function Phi(z){const q=0.5*gammq(0.5,z*z/2);return z<0?q:1-q}
+function erfc(x){const z=Math.abs(x),t=1/(1+0.5*z);const r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));return x>=0?r:2-r}
+const Phif=z=>0.5*erfc(-z/Math.SQRT2);
+function qnorm(p){const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00],b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01],c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00],d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];const pl=0.02425;let q,r,x;if(p<pl){q=Math.sqrt(-2*Math.log(p));x=(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}else if(p<=1-pl){q=p-0.5;r=q*q;x=(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}else{q=Math.sqrt(-2*Math.log(1-p));x=-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+ const e=Phi(x)-p,u=e*Math.sqrt(2*Math.PI)*Math.exp(x*x/2);return x-u/(1+x*u/2)}
+function qt(alpha2,df){let lo=0,hi=1e4;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(pt2(m,df)>alpha2)lo=m;else hi=m}return (lo+hi)/2}
+const sum=a=>a.reduce((s,v)=>s+v,0);
+const mean=a=>sum(a)/a.length;
+function vari(a){const m=mean(a);let s=0;for(const v of a)s+=(v-m)**2;return s/(a.length-1)}
+const sd=a=>Math.sqrt(vari(a));
+function quant(a,p){const s=[...a].sort((x,y)=>x-y);const h=(s.length-1)*p,l=Math.floor(h);return s[l]+(h-l)*((s[l+1]??s[l])-s[l])}
+const median=a=>quant(a,0.5);
+function mode(a){const m=new Map();for(const v of a)m.set(v,(m.get(v)||0)+1);let best=null,bc=0,multi=false;for(const[v,c]of m){if(c>bc||(c===bc&&v<best)){multi=c===bc;best=v;bc=c}else if(c===bc)multi=true}return{v:best,multi}}
+function describe(a){const n=a.length,m=mean(a),s=n>1?sd(a):NaN;let m3=0,m4=0;for(const v of a){const z=(v-m)/s;m3+=z**3;m4+=z**4}
+ const sk=n>2?n/((n-1)*(n-2))*m3:NaN,skSE=n>2?Math.sqrt(6*n*(n-1)/((n-2)*(n+1)*(n+3))):NaN;
+ const ku=n>3?n*(n+1)/((n-1)*(n-2)*(n-3))*m4-3*(n-1)**2/((n-2)*(n-3)):NaN,kuSE=n>3?2*skSE*Math.sqrt((n*n-1)/((n-3)*(n+5))):NaN;
+ return{n,mean:m,sd:s,se:s/Math.sqrt(n),min:Math.min(...a),max:Math.max(...a),med:median(a),sum:sum(a),vari:s*s,sk,skSE,ku,kuSE,q1:quant(a,.25),q3:quant(a,.75)}}
+function ranks(a){const idx=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]);const r=new Array(a.length);let ties=0;for(let i=0;i<idx.length;){let j=i;while(j+1<idx.length&&idx[j+1][0]===idx[i][0])j++;const rk=(i+j)/2+1;for(let k=i;k<=j;k++)r[idx[k][1]]=rk;const t=j-i+1;if(t>1)ties+=t**3-t;i=j+1}return{r,ties}}
+function pearson(x,y){const n=x.length,mx=mean(x),my=mean(y);let sxy=0,sx=0,sy=0;for(let i=0;i<n;i++){sxy+=(x[i]-mx)*(y[i]-my);sx+=(x[i]-mx)**2;sy+=(y[i]-my)**2}const r=sxy/Math.sqrt(sx*sy);const t=r*Math.sqrt((n-2)/Math.max(1e-300,1-r*r));return{r,n,p:n>2?pt2(t,n-2):NaN}}
+function spearman(x,y){return pearson(ranks(x).r,ranks(y).r)}
+function anova(gs){const all=gs.flat(),N=all.length,k=gs.length,gm=mean(all);let ssb=0,ssw=0;for(const g of gs){const m=mean(g);ssb+=g.length*(m-gm)**2;for(const v of g)ssw+=(v-m)**2}const dfb=k-1,dfw=N-k,msb=ssb/dfb,msw=ssw/dfw,F=msb/msw;return{ssb,ssw,sst:ssb+ssw,dfb,dfw,msb,msw,F,p:pF(F,dfb,dfw),eta:ssb/(ssb+ssw)}}
+function levene(gs){return anova(gs.map(g=>{const m=mean(g);return g.map(v=>Math.abs(v-m))}))}
+function welchAnova(gs){const k=gs.length,w=gs.map(g=>g.length/vari(g)),W=sum(w),ms=gs.map(mean),mw=sum(ms.map((m,i)=>w[i]*m))/W;const A=sum(ms.map((m,i)=>w[i]*(m-mw)**2))/(k-1);const tmp=sum(gs.map((g,i)=>(1-w[i]/W)**2/(g.length-1)));const B=1+2*(k-2)/(k*k-1)*tmp;const F=A/B,df2=(k*k-1)/(3*tmp);return{F,df1:k-1,df2,p:pF(F,k-1,df2)}}
+function prange(w,k){if(w<=0)return 0;const a=-8.5,b=8.5,n=170,h=(b-a)/n;let s=0;for(let i=0;i<=n;i++){const z=a+i*h;const f=Math.exp(-z*z/2)*Math.pow(Math.max(0,Phif(z)-Phif(z-w)),k-1);s+=f*(i===0||i===n?1:i%2?4:2)}return Math.min(1,k*s*h/3/Math.sqrt(2*Math.PI))}
+function ptukey(q,k,df){if(q<=0)return 0;if(df>2000)return prange(q,k);const sg=1/Math.sqrt(2*df),lo=Math.max(1e-9,1-14*sg),hi=1+14*sg+(df<5?6:0),n=240,h=(hi-lo)/n;const lc=(df/2)*Math.log(df)-lgamma(df/2)-(df/2-1)*Math.log(2);let s=0;for(let i=0;i<=n;i++){const x=lo+i*h;const dens=Math.exp(lc+(df-1)*Math.log(x)-df*x*x/2);s+=(i===0||i===n?1:i%2?4:2)*dens*prange(q*x,k)}return Math.min(1,s*h/3)}
+function qtukey(p,k,df){let lo=0,hi=50;for(let i=0;i<45;i++){const m=(lo+hi)/2;if(ptukey(m,k,df)<p)lo=m;else hi=m}return (lo+hi)/2}
+function poly(cc,x){let r=cc[0];if(cc.length>1){let p=x*cc[cc.length-1];for(let j=cc.length-2;j>0;j--)p=(p+cc[j])*x;r+=p}return r}
+function shapiro(xs){const x=[...xs].sort((a,b)=>a-b),n=x.length;if(n<3||n>5000)return null;const nn2=Math.floor(n/2),a=new Array(nn2+1);
+ const g=[-2.273,0.459],c1=[0,0.221157,-0.147981,-2.07119,4.434685,-2.706056],c2=[0,0.042981,-0.293762,-1.752461,5.682633,-3.582633],c3=[0.544,-0.39978,0.025054,-6.714e-4],c4=[1.3822,-0.77857,0.062767,-0.0020322],c5=[-1.5861,-0.31082,-0.083751,0.0038915],c6=[-0.4803,-0.082676,0.0030302];
+ if(n===3)a[1]=Math.SQRT1_2;else{const an25=n+0.25,m=[0];let summ2=0;for(let i=1;i<=nn2;i++){m[i]=qnorm((i-0.375)/an25);summ2+=m[i]**2}summ2*=2;const ssumm2=Math.sqrt(summ2),rsn=1/Math.sqrt(n);const a1=poly(c1,rsn)-m[1]/ssumm2;let i1,fac;if(n>5){i1=3;const a2=-m[2]/ssumm2+poly(c2,rsn);fac=Math.sqrt((summ2-2*m[1]**2-2*m[2]**2)/(1-2*a1**2-2*a2**2));a[2]=a2}else{i1=2;fac=Math.sqrt((summ2-2*m[1]**2)/(1-2*a1**2))}a[1]=a1;for(let i=i1;i<=nn2;i++)a[i]=-m[i]/fac}
+ const mx=mean(x);let ss=0;for(const v of x)ss+=(v-mx)**2;if(ss<1e-12)return null;let num=0;for(let i=1;i<=nn2;i++)num+=a[i]*(x[n-i]-x[i-1]);let W=Math.min(1,num*num/ss);
+ let pw;if(n===3){pw=Math.max(0,1.90985931710274*(Math.asin(Math.sqrt(W))-1.04719755119660))}else{let y=Math.log(1-W);const xx=Math.log(n);let m,s;if(n<=11){const gm=poly(g,n);if(y>=gm)return{W,p:1e-99};y=-Math.log(gm-y);m=poly(c3,n);s=Math.exp(poly(c4,n))}else{m=poly(c5,xx);s=Math.exp(poly(c6,xx))}pw=1-Phi((y-m)/s)}
+ return{W,p:pw,n}}
+function lillie(xs){const x=[...xs].sort((a,b)=>a-b),n=x.length;if(n<5)return null;const m=mean(x),s=sd(x);let Dp=0,Dm=0;for(let i=0;i<n;i++){const F=Phi((x[i]-m)/s);Dp=Math.max(Dp,(i+1)/n-F);Dm=Math.max(Dm,F-i/n)}const K=Math.max(Dp,Dm);let Kd=K,nd=n;if(n>100){Kd=K*Math.pow(n/100,0.49);nd=100}
+ let p=Math.exp(-7.01256*Kd*Kd*(nd+2.78019)+2.99587*Kd*Math.sqrt(nd+2.78019)-0.122119+0.974598/Math.sqrt(nd)+1.67997/nd);
+ if(p>0.1){const KK=(Math.sqrt(n)-0.01+0.85/Math.sqrt(n))*K;if(KK<=0.302)p=1;else if(KK<=0.5)p=2.76773-19.828315*KK+80.709644*KK**2-138.55152*KK**3+81.218052*KK**4;else if(KK<=0.9)p=-4.901232+40.662806*KK-97.490286*KK**2+94.029866*KK**3-32.355711*KK**4;else if(KK<=1.31)p=6.198765-19.558097*KK+18.732197*KK**2-6.733486*KK**3+0.6234813*KK**4;else p=0}
+ return{D:K,p:Math.max(0,Math.min(1,p)),n}}
+function fisher(a,b,c,d){const r1=a+b,r2=c+d,c1=a+c,n=r1+r2,lf=x=>lgamma(x+1);const P=x=>Math.exp(lf(r1)+lf(r2)+lf(c1)+lf(n-c1)-lf(n)-lf(x)-lf(r1-x)-lf(c1-x)-lf(r2-c1+x));const p0=P(a);let s=0;for(let x=Math.max(0,c1-r2);x<=Math.min(r1,c1);x++){const px=P(x);if(px<=p0*(1+1e-7))s+=px}return Math.min(1,s)}
+function inv(M){const n=M.length,A=M.map((r,i)=>[...r,...r.map((_,j)=>i===j?1:0)]);for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];const v=A[i][i];if(Math.abs(v)<1e-10)throw new Error('Değişkenler arasında tam doğrusal ilişki var (tekil matris). Bağımsız değişkenlerden birini çıkarın.');for(let j=0;j<2*n;j++)A[i][j]/=v;for(let r=0;r<n;r++)if(r!==i){const f=A[r][i];if(f)for(let j=0;j<2*n;j++)A[r][j]-=f*A[i][j]}}return A.map(r=>r.slice(n))}
+function ols(y,X,conf){const n=y.length,p=X[0].length,Z=X.map(r=>[1,...r]),q=p+1;const XtX=Array.from({length:q},(_,i)=>Array.from({length:q},(_,j)=>{let s=0;for(let r=0;r<n;r++)s+=Z[r][i]*Z[r][j];return s}));const Xty=Array.from({length:q},(_,i)=>{let s=0;for(let r=0;r<n;r++)s+=Z[r][i]*y[r];return s});const Iv=inv(XtX);const B=Iv.map(r=>sum(r.map((v,j)=>v*Xty[j])));
+ const yh=Z.map(r=>sum(r.map((v,j)=>v*B[j]))),e=y.map((v,i)=>v-yh[i]),my=mean(y);const sse=sum(e.map(v=>v*v)),sst=sum(y.map(v=>(v-my)**2)),ssr=sst-sse,dfr=p,dfe=n-p-1,mse=sse/dfe,F=(ssr/dfr)/mse;
+ const tc=qt(1-conf,dfe),sy=sd(y);const coef=B.map((b,j)=>{const se=Math.sqrt(Iv[j][j]*mse),t=b/se;return{b,se,t,p:pt2(t,dfe),lo:b-tc*se,hi:b+tc*se,beta:j?b*sd(X.map(r=>r[j-1]))/sy:NaN}});
+ let vif=coef.map(()=>NaN);if(p>1){const cols=Array.from({length:p},(_,j)=>X.map(r=>r[j]));const Rm=cols.map(a=>cols.map(b=>pearson(a,b).r));const Ri=inv(Rm);vif=[NaN,...Ri.map((r,i)=>r[i])]}else vif=[NaN,1];
+ let dwn=0;for(let i=1;i<n;i++)dwn+=(e[i]-e[i-1])**2;const R2=ssr/sst;
+ return{n,p,coef,vif,R2,R:Math.sqrt(Math.max(0,R2)),adj:1-(1-R2)*(n-1)/dfe,see:Math.sqrt(mse),sse,ssr,sst,dfr,dfe,mse,F,pF:pF(F,dfr,dfe),dw:dwn/sse}}
+function cronbach(cols){const k=cols.length,n=cols[0].length,tot=Array.from({length:n},(_,i)=>sum(cols.map(c=>c[i])));const vs=cols.map(vari),vt=vari(tot);const alpha=k/(k-1)*(1-sum(vs)/vt);
+ const Rm=cols.map(a=>cols.map(b=>pearson(a,b).r));let rs=0,cnt=0;for(let i=0;i<k;i++)for(let j=i+1;j<k;j++){rs+=Rm[i][j];cnt++}const rbar=rs/cnt,astd=k*rbar/(1+(k-1)*rbar);
+ const items=cols.map((c,i)=>{const rest=tot.map((t,r)=>t-c[r]);let ad=NaN;if(k>2){const oc=cols.filter((_,j)=>j!==i);const vt2=vari(rest);ad=(k-1)/(k-2)*(1-sum(oc.map(vari))/vt2)}return{mean:mean(c),sd:sd(c),smd:mean(rest),svd:vari(rest),ritc:pearson(c,rest).r,ad}});
+ return{alpha,astd,k,n,items,tmean:mean(tot),tvar:vt,tsd:Math.sqrt(vt),rbar}}
+
+function qF(p,d1,d2){let lo=0,hi=1;while(pF(hi,d1,d2)>1-p&&hi<1e8)hi*=2;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(pF(m,d1,d2)>1-p)lo=m;else hi=m}return (lo+hi)/2}
+function icc(Y,alpha=0.05){const n=Y.length,k=Y[0].length,all=Y.flat(),gm=mean(all);const rm=Y.map(mean),cm=Array.from({length:k},(_,j)=>mean(Y.map(r=>r[j])));
+ let sst=0;for(const v of all)sst+=(v-gm)**2;const ssr=k*sum(rm.map(m=>(m-gm)**2)),ssc=n*sum(cm.map(m=>(m-gm)**2)),sse=sst-ssr-ssc,ssw=sst-ssr;
+ const dfr=n-1,dfc=k-1,dfe=(n-1)*(k-1),dfw=n*(k-1),MSR=ssr/dfr,MSC=ssc/dfc,MSE=sse/dfe,MSW=ssw/dfw;const fc=(a,b)=>qF(1-alpha/2,a,b);
+ const out={};
+ {const F=MSR/MSW,FL=F/fc(dfr,dfw),FU=F*fc(dfw,dfr);out.one={single:{v:(MSR-MSW)/(MSR+(k-1)*MSW),lo:(FL-1)/(FL+k-1),hi:(FU-1)/(FU+k-1)},avg:{v:(MSR-MSW)/MSR,lo:1-1/FL,hi:1-1/FU},F,df1:dfr,df2:dfw,p:pF(F,dfr,dfw)}}
+ {const F=MSR/MSE,FL=F/fc(dfr,dfe),FU=F*fc(dfe,dfr);out.cons={single:{v:(MSR-MSE)/(MSR+(k-1)*MSE),lo:(FL-1)/(FL+k-1),hi:(FU-1)/(FU+k-1)},avg:{v:(MSR-MSE)/MSR,lo:1-1/FL,hi:1-1/FU},F,df1:dfr,df2:dfe,p:pF(F,dfr,dfe)}}
+ {const r=(MSR-MSE)/(MSR+(k-1)*MSE+k*(MSC-MSE)/n);const a=k*r/(n*(1-r)),b=1+k*r*(n-1)/(n*(1-r));const v=(a*MSC+b*MSE)**2/((a*MSC)**2/(k-1)+(b*MSE)**2/((n-1)*(k-1)));const Fs=fc(n-1,v),Fi=fc(v,n-1);
+  const L=n*(MSR-Fs*MSE)/(Fs*(k*MSC+(k*n-k-n)*MSE)+n*MSR),U=n*(Fi*MSR-MSE)/(k*MSC+(k*n-k-n)*MSE+n*Fi*MSR);const F=MSR/MSE;
+  out.abs={single:{v:r,lo:L,hi:U},avg:{v:(MSR-MSE)/(MSR+(MSC-MSE)/n),lo:L*k/(1+L*(k-1)),hi:U*k/(1+U*(k-1))},F,df1:dfr,df2:dfe,p:pF(F,dfr,dfe)}}
+ return{n,k,MSR,MSC,MSE,MSW,...out}}
+function kappa(T){const k=T.length,N=sum(T.flat()),P=T.map(r=>r.map(v=>v/N)),pr=P.map(r=>sum(r)),pc=P[0].map((_,j)=>sum(P.map(r=>r[j])));let po=0,pe=0;for(let i=0;i<k;i++){po+=P[i][i];pe+=pr[i]*pc[i]}const K=(po-pe)/(1-pe);
+ let a=0,b=0;for(let i=0;i<k;i++){a+=P[i][i]*(1-(pr[i]+pc[i])*(1-K))**2;for(let j=0;j<k;j++)if(i!==j)b+=P[i][j]*(pc[i]+pr[j])**2}const ase=Math.sqrt(Math.max(0,a+(1-K)**2*b-(K-pe*(1-K))**2)/(N*(1-pe)**2));
+ let c=0;for(let i=0;i<k;i++)c+=pr[i]*pc[i]*(pr[i]+pc[i]);const se0=Math.sqrt(Math.max(0,pe+pe*pe-c))/((1-pe)*Math.sqrt(N));const z=K/se0;return{k:K,ase,se0,z,p:2*Phi(-Math.abs(z)),po,pe,N}}
+function blandAltman(a,b,conf=0.95){const n=a.length,d=a.map((v,i)=>v-b[i]),m=a.map((v,i)=>(v+b[i])/2),bias=mean(d),s=sd(d),z=qnorm(0.975);const tc=qt(1-conf,n-1);const seb=s/Math.sqrt(n),sel=s*Math.sqrt(1/n+z*z/(2*(n-1)));
+ const lo=bias-z*s,hi=bias+z*s;const reg=ols(d,m.map(v=>[v]),conf);return{n,d,m,bias,sd:s,biasCI:[bias-tc*seb,bias+tc*seb],lo,hi,loCI:[lo-tc*sel,lo+tc*sel],hiCI:[hi-tc*sel,hi+tc*sel],mae:mean(d.map(Math.abs)),rmse:Math.sqrt(mean(d.map(v=>v*v))),tBias:bias/seb,pBias:pt2(bias/seb,n-1),slope:reg.coef[1],r:pearson(a,b).r,outside:d.filter(v=>v<lo||v>hi).length}}
+function rmAnova(Y,g){const n=Y.length,k=Y[0].length,lv=g?[...new Set(g)]:[null],G=lv.length,gi=g?g.map(x=>lv.indexOf(x)):Y.map(()=>0);const all=Y.flat(),gm=mean(all);
+ const sm=Y.map(mean),tm=Array.from({length:k},(_,j)=>mean(Y.map(r=>r[j])));const ng=lv.map((_,q)=>gi.filter(x=>x===q).length);const cell=lv.map((_,q)=>Array.from({length:k},(_,j)=>mean(Y.filter((_,i)=>gi[i]===q).map(r=>r[j]))));const gmean=lv.map((_,q)=>mean(cell[q]));
+ let sst=0;for(const v of all)sst+=(v-gm)**2;const sss=k*sum(sm.map(m=>(m-gm)**2)),ssg=k*sum(ng.map((c,q)=>c*(gmean[q]-gm)**2)),sseb=sss-ssg,sstime=n*sum(tm.map(m=>(m-gm)**2));
+ let sscell=0;for(let q=0;q<G;q++)for(let j=0;j<k;j++)sscell+=ng[q]*(cell[q][j]-gm)**2;const ssi=G>1?sscell-ssg-sstime:0,ssew=sst-sss-sstime-ssi;
+ const dft=k-1,dfi=(k-1)*(G-1),dfew=(n-G)*(k-1),dfg=G-1,dfeb=n-G;
+ // küresellik: ortogonal karşıtlıklar üzerinden havuzlanmış kovaryans
+ const C=[];for(let r=1;r<k;r++){const v=Array.from({length:k},(_,j)=>j<r?1:j===r?-r:0);const nn=Math.sqrt(sum(v.map(x=>x*x)));C.push(v.map(x=>x/nn))}
+ const R=Y.map((row,i)=>row.map((v,j)=>v-cell[gi[i]][j]));const S=Array.from({length:k},(_,a)=>Array.from({length:k},(_,b)=>sum(R.map(r=>r[a]*r[b]))/dfeb));
+ const M=C.map(ca=>C.map(cb=>{let s=0;for(let a=0;a<k;a++)for(let b=0;b<k;b++)s+=ca[a]*S[a][b]*cb[b];return s}));const p=k-1;const tr=sum(M.map((r,i)=>r[i]));let tr2=0;for(let a=0;a<p;a++)for(let b=0;b<p;b++)tr2+=M[a][b]*M[b][a];
+ const eps=p>0?Math.min(1,tr*tr/(p*tr2)):1;const hf=Math.min(1,(n*(k-1)*eps-2)/((k-1)*(n-G-(k-1)*eps)));
+ let mau=null;if(p>1){const det=(A=>{const m=A.map(r=>[...r]);let d=1;for(let i=0;i<p;i++){let piv=i;for(let r=i+1;r<p;r++)if(Math.abs(m[r][i])>Math.abs(m[piv][i]))piv=r;if(piv!==i){[m[i],m[piv]]=[m[piv],m[i]];d=-d}if(Math.abs(m[i][i])<1e-300)return 0;d*=m[i][i];for(let r=i+1;r<p;r++){const f=m[r][i]/m[i][i];for(let c=i;c<p;c++)m[r][c]-=f*m[i][c]}}return d})(M);const W=det/(tr/p)**p;const f=(2*p*p+p+2)/(6*p*dfeb);const chi=-(1-f)*dfeb*Math.log(W),df=p*(p+1)/2-1;mau={W,chi,df,p:pchi(chi,df)}}
+ const eff=(ss,df,sse,dfe,e=1)=>{const F=(ss/df)/(sse/dfe);return{ss,df,ms:ss/df,F,p:pF(F,df*e,dfe*e),pe:ss/(ss+sse),dfE:df*e,dfeE:dfe*e}};
+ const res={n,k,G,lv,ng,cell,eps,hf,mau,ssew,dfew,sseb,dfeb,time:eff(sstime,dft,ssew,dfew),timeGG:eff(sstime,dft,ssew,dfew,eps)};
+ if(G>1){res.inter=eff(ssi,dfi,ssew,dfew);res.interGG=eff(ssi,dfi,ssew,dfew,eps);res.group=eff(ssg,dfg,sseb,dfeb)}return res}
+
+return{qF,icc,kappa,blandAltman,rmAnova,lgamma,ibeta,gammq,pt2,pF,pchi,Phi,qnorm,qt,sum,mean,vari,sd,quant,median,mode,describe,ranks,pearson,spearman,anova,levene,welchAnova,ptukey,qtukey,shapiro,lillie,fisher,inv,ols,cronbach}
+})();
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D={name:'',vars:[],rows:[]};let SHOWL=false,DEC='.',VIEW='data',tabNo=0,blkNo=0;const DS={};
+
+/* ---------- veri yardımcıları ---------- */
+function toNum(v){if(typeof v==='number')return isFinite(v)?v:NaN;if(v==null)return NaN;let s=String(v).trim();if(s==='')return NaN;if(/^[-+]?\d+,\d+$/.test(s))s=s.replace(',','.');const n=Number(s);return isFinite(n)?n:NaN}
+const nums=i=>D.rows.map(r=>toNum(r[i]));
+const cats=i=>D.rows.map(r=>{const v=r[i];const s=v==null?'':String(v).trim();return s===''?null:s});
+const cmp=(a,b)=>{const x=toNum(a),y=toNum(b);if(isFinite(x)&&isFinite(y))return x-y;return String(a).localeCompare(String(b),'tr',{numeric:true})};
+const levels=i=>[...new Set(cats(i).filter(v=>v!==null))].sort(cmp);
+const labRaw=(i,raw)=>{const v=D.vars[i];return v.vl&&v.vl[raw]!=null?v.vl[raw]:raw};
+const lab=(i,raw)=>esc(labRaw(i,raw));
+const vn=i=>esc(D.vars[i].label||D.vars[i].name);
+const vname=i=>esc(D.vars[i].name);
+const isNum=i=>D.vars[i].type==='num';
+const parseVL=s=>{const o={};String(s||'').split(/[;\n]/).forEach(p=>{const m=p.split('=');if(m.length>=2&&m[0].trim())o[m[0].trim()]=m.slice(1).join('=').trim()});return o};
+const fmtVL=o=>Object.entries(o||{}).map(([k,v])=>k+'='+v).join('; ');
+
+/* ---------- biçim ---------- */
+const f=(x,d=2)=>{if(x==null||!isFinite(x))return '–';let v=Math.abs(x)<0.5*10**(-d)?0:x;let s=v.toFixed(d);if(s.startsWith('-'))s='−'+s.slice(1);return DEC===','?s.replace('.',','):s};
+const fz=(x,d=2)=>f(x,d).replace(/^(−?)0([.,])/,'$1$2');
+const fp=p=>!isFinite(p)?'–':p<0.001?'&lt; '+fz(0.001,3):fz(p,3);
+const pS=p=>!isFinite(p)?'':p<0.001?'<i>p</i> &lt; '+fz(0.001,3):'<i>p</i> = '+fz(p,3);
+const fdf=d=>Number.isInteger(d)?String(d):f(d,2);
+const L=(l,cs)=>({l,cs});
+const sig=p=>p<0.05;
+const dWord=d=>{d=Math.abs(d);return d<0.2?'önemsiz':d<0.5?'küçük':d<0.8?'orta':'büyük'};
+const etaWord=e=>e<0.01?'önemsiz':e<0.06?'küçük':e<0.14?'orta':'büyük';
+const rWord=r=>{r=Math.abs(r);return r<0.1?'önemsiz':r<0.3?'zayıf':r<0.5?'orta':'güçlü'};
+function T(title,head,rows,note){const n=++tabNo;const th=head.map(r=>'<tr>'+r.map((c,i)=>typeof c==='object'?`<th colspan="${c.cs||1}" class="${c.c||''}">${c.h}</th>`:`<th>${c}</th>`).join('')+'</tr>').join('');
+ const tb=rows.map(r=>`<tr class="${r.sub?'sub':''}">`+(r.cells||r).map(c=>c&&typeof c==='object'?`<td class="l" colspan="${c.cs||1}">${c.l}</td>`:`<td>${c}</td>`).join('')+'</tr>').join('');
+ return `<figure class="apa" data-t="${esc(title)}"><div class="tn">Tablo ${n}</div><div class="tt">${title}</div><div class="scroll"><table><thead>${th}</thead><tbody>${tb}</tbody></table></div>${note?`<p class="note"><i>Not.</i> ${note}</p>`:''}</figure>`}
+const REP=s=>`<div class="rep"><b>Raporlama önerisi</b>${s}</div>`;
+const WARN=s=>`<div class="warn">${s}</div>`;
+const E=m=>{throw new Error(m)};
+
+/* ---------- grafikler ---------- */
+function svgBars(title,labels,vals,ylab){const W=640,H=340,ml=48,mr=12,mt=30,mb=58,max=Math.max(...vals,1),bw=(W-ml-mr)/labels.length;const ticks=niceTicks(0,max);const ym=ticks[ticks.length-1];const y=v=>mt+(H-mt-mb)*(1-v/ym);
+ let s=`<text class="ttl" x="${ml}" y="18">${title}</text>`;ticks.forEach(t=>s+=`<line class="ax" x1="${ml}" x2="${W-mr}" y1="${y(t)}" y2="${y(t)}" opacity=".25"/><text x="${ml-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`);
+ labels.forEach((l,i)=>{const x=ml+i*bw+bw*0.15,w=bw*0.7;s+=`<rect class="bar" x="${x}" y="${y(vals[i])}" width="${w}" height="${y(0)-y(vals[i])}"/>`;s+=`<text x="${x+w/2}" y="${H-mb+16}" text-anchor="middle">${String(l).length>14?esc(String(l).slice(0,13))+'…':esc(l)}</text>`});
+ s+=`<line class="ax" x1="${ml}" x2="${W-mr}" y1="${y(0)}" y2="${y(0)}"/><text x="14" y="${mt+(H-mt-mb)/2}" transform="rotate(-90 14 ${mt+(H-mt-mb)/2})" text-anchor="middle">${ylab}</text>`;
+ return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${s}</svg></div>`}
+function niceTicks(a,b){const span=b-a||1,step0=span/5,mag=10**Math.floor(Math.log10(step0)),st=[1,2,2.5,5,10].map(m=>m*mag).find(s=>span/s<=6);const out=[];for(let t=Math.floor(a/st)*st;t<=b+st*0.999;t+=st){out.push(+t.toFixed(10));if(t>=b)break}return out}
+function svgHist(title,x,curve){const W=640,H=340,ml=48,mr=12,mt=30,mb=48,n=x.length,mn=Math.min(...x),mx=Math.max(...x);let k=Math.max(5,Math.min(20,Math.ceil(Math.log2(n)+1)));const bw=(mx-mn)/k||1;const cnt=new Array(k).fill(0);x.forEach(v=>cnt[Math.min(k-1,Math.floor((v-mn)/bw))]++);
+ const m=St.mean(x),s0=St.sd(x);const pdf=v=>n*bw*Math.exp(-(((v-m)/s0)**2)/2)/(s0*Math.sqrt(2*Math.PI));const top=Math.max(...cnt,curve&&s0>0?pdf(m):0);const ticks=niceTicks(0,top),ym=ticks[ticks.length-1];
+ const X=v=>ml+(W-ml-mr)*(v-mn)/(mx-mn||1),Y=v=>mt+(H-mt-mb)*(1-v/ym);let s=`<text class="ttl" x="${ml}" y="18">${title}</text>`;
+ ticks.forEach(t=>s+=`<line class="ax" x1="${ml}" x2="${W-mr}" y1="${Y(t)}" y2="${Y(t)}" opacity=".25"/><text x="${ml-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`);
+ cnt.forEach((c,i)=>{const x0=X(mn+i*bw),x1=X(mn+(i+1)*bw);s+=`<rect class="bar" x="${x0+0.5}" y="${Y(c)}" width="${Math.max(0,x1-x0-1)}" height="${Y(0)-Y(c)}"/>`});
+ if(curve&&s0>0){let d='';for(let i=0;i<=80;i++){const v=mn+(mx-mn)*i/80;d+=(i?'L':'M')+X(v).toFixed(1)+' '+Y(pdf(v)).toFixed(1)}s+=`<path class="cur" d="${d}"/>`}
+ niceTicks(mn,mx).filter(t=>t>=mn&&t<=mx).forEach(t=>s+=`<text x="${X(t)}" y="${H-mb+16}" text-anchor="middle">${f(t,Number.isInteger(t)?0:1)}</text>`);
+ s+=`<line class="ax" x1="${ml}" x2="${W-mr}" y1="${Y(0)}" y2="${Y(0)}"/><text x="${W-mr}" y="${H-8}" text-anchor="end">Ort. = ${f(m)}, SS = ${f(s0)}, <tspan font-style="italic">n</tspan> = ${n}</text>`;
+ return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${s}</svg></div>`}
+
+function svgLines(title,xl,series,ylab){const W=640,H=340,ml=52,mr=130,mt=30,mb=44;const all=series.flatMap(s=>s.v).filter(isFinite);let lo=Math.min(...all),hi=Math.max(...all);const pad=(hi-lo)*0.15||1;const ticks=niceTicks(lo-pad,hi+pad),y0=ticks[0],y1=ticks[ticks.length-1];
+ const X=i=>ml+(xl.length<2?(W-ml-mr)/2:(W-ml-mr)*i/(xl.length-1)),Y=v=>mt+(H-mt-mb)*(1-(v-y0)/(y1-y0));let s=`<text class="ttl" x="${ml}" y="18">${title}</text>`;
+ ticks.forEach(t=>s+=`<line class="ax" x1="${ml}" x2="${W-mr}" y1="${Y(t)}" y2="${Y(t)}" opacity=".25"/><text x="${ml-6}" y="${Y(t)+4}" text-anchor="end">${f(t,Number.isInteger(t)?0:1)}</text>`);
+ xl.forEach((l,i)=>s+=`<text x="${X(i)}" y="${H-mb+18}" text-anchor="middle">${esc(l)}</text>`);
+ const cols=['var(--ink)','var(--red)','var(--mute)','#2e6f8e','#b07d10'];series.forEach((sr,q)=>{const c=cols[q%cols.length];s+=`<path d="${sr.v.map((v,i)=>(i?'L':'M')+X(i)+' '+Y(v)).join('')}" fill="none" stroke="${c}" stroke-width="2.5" ${q%2?'stroke-dasharray="6 4"':''}/>`+sr.v.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="4.5" fill="${c}"/>`).join('')+`<text x="${X(xl.length-1)+12}" y="${Y(sr.v[sr.v.length-1])+4}" style="fill:${c}">${esc(String(sr.n).slice(0,16))}</text>`});
+ s+=`<text x="14" y="${mt+(H-mt-mb)/2}" transform="rotate(-90 14 ${mt+(H-mt-mb)/2})" text-anchor="middle">${ylab}</text>`;return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${s}</svg></div>`}
+function svgBA(title,B){const W=640,H=360,ml=56,mr=150,mt=30,mb=44;const xs=B.m,ys=B.d;const xlo=Math.min(...xs),xhi=Math.max(...xs),ylo=Math.min(...ys,B.lo),yhi=Math.max(...ys,B.hi);const xp=(xhi-xlo)*0.05||1,yp=(yhi-ylo)*0.12||1;const xt=niceTicks(xlo-xp,xhi+xp),yt=niceTicks(ylo-yp,yhi+yp);
+ const X=v=>ml+(W-ml-mr)*(v-xt[0])/(xt[xt.length-1]-xt[0]),Y=v=>mt+(H-mt-mb)*(1-(v-yt[0])/(yt[yt.length-1]-yt[0]));let s=`<text class="ttl" x="${ml}" y="18">${title}</text>`;
+ yt.forEach(t=>s+=`<line class="ax" x1="${ml}" x2="${W-mr}" y1="${Y(t)}" y2="${Y(t)}" opacity=".2"/><text x="${ml-6}" y="${Y(t)+4}" text-anchor="end">${f(t,Number.isInteger(t)?0:1)}</text>`);xt.forEach(t=>s+=`<text x="${X(t)}" y="${H-mb+18}" text-anchor="middle">${f(t,Number.isInteger(t)?0:1)}</text>`);
+ const ln=(v,lab,dash,c)=>s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-width="2" ${dash?'stroke-dasharray="7 5"':''}/><text x="${W-mr+8}" y="${Y(v)+4}" style="fill:${c}">${lab} ${f(v)}</text>`;
+ ln(B.hi,'+1.96 SS',1,'var(--red)');ln(B.bias,'Ortalama',0,'var(--ink)');ln(B.lo,'−1.96 SS',1,'var(--red)');xs.forEach((x,i)=>s+=`<circle cx="${X(x)}" cy="${Y(ys[i])}" r="4" fill="var(--ink)" opacity=".7"/>`);
+ s+=`<text x="${(ml+W-mr)/2}" y="${H-6}" text-anchor="middle">İki yöntemin ortalaması</text><text x="14" y="${mt+(H-mt-mb)/2}" transform="rotate(-90 14 ${mt+(H-mt-mb)/2})" text-anchor="middle">Fark (Yöntem 1 − Yöntem 2)</text>`;return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${s}</svg></div>`}
+
+/* ---------- analiz tanımları ---------- */
+const GA={k:'ci',l:'Güven aralığı yüzdesi',t:'num',d:95};
+const AN={
+freq:{title:'Frekanslar',boxes:[{k:'v',l:'Değişken(ler)'}],pre:{v:['cinsiyet','sinif']},main:[{k:'tab',l:'Frekans tablolarını göster',t:'chk',d:1}],
+ subs:[{l:'İstatistikler…',opts:[{k:'mean',l:'Ortalama',t:'chk'},{k:'med',l:'Medyan',t:'chk'},{k:'mode',l:'Mod',t:'chk'},{k:'sd',l:'Standart sapma',t:'chk'},{k:'min',l:'Minimum',t:'chk'},{k:'max',l:'Maksimum',t:'chk'},{k:'sk',l:'Çarpıklık',t:'chk'},{k:'ku',l:'Basıklık',t:'chk'}]},{l:'Grafikler…',opts:[{k:'gr',l:'Grafik türü',t:'radio',d:'yok',ch:[['yok','Yok'],['bar','Çubuk grafik'],['hist','Histogram (normal eğriyle)']]}]}],
+ help:'Kategorik değişkenlerin (cinsiyet, sınıf gibi) dağılımını sayı ve yüzde olarak verir. Tez yöntem bölümündeki “katılımcıların demografik özellikleri” tablosu için kullanılır.'},
+desc:{title:'Betimseller',boxes:[{k:'v',l:'Değişken(ler)',num:1}],pre:{v:['on_test','son_test','basari']},main:[{k:'z',l:'Standartlaştırılmış değerleri değişken olarak kaydet',t:'chk'}],
+ subs:[{l:'Seçenekler…',opts:[{k:'mean',l:'Ortalama',t:'chk',d:1},{k:'sum',l:'Toplam',t:'chk'},{k:'sd',l:'Standart sapma',t:'chk',d:1},{k:'var',l:'Varyans',t:'chk'},{k:'range',l:'Ranj',t:'chk'},{k:'min',l:'Minimum',t:'chk',d:1},{k:'max',l:'Maksimum',t:'chk',d:1},{k:'se',l:'Ortalamanın standart hatası',t:'chk'},{k:'skku',l:'Çarpıklık ve basıklık',t:'chk',d:1}]}],
+ help:'Sürekli (ölçek) değişkenlerin ortalama, standart sapma, en küçük-en büyük değer gibi özet istatistiklerini verir.'},
+explore:{title:'Keşfet',boxes:[{k:'v',l:'Bağımlı Liste',num:1},{k:'g',l:'Faktör Listesi',one:1,opt:1}],pre:{v:['son_test'],g:['grup']},
+ subs:[{l:'İstatistikler…',opts:[{k:'desc',l:'Betimseller',t:'chk',d:1}]},{l:'Grafikler…',opts:[{k:'norm',l:'Normallik testleri (Kolmogorov-Smirnov, Shapiro-Wilk)',t:'chk',d:1},{k:'hist',l:'Histogram',t:'chk',d:1}]}],
+ help:'Parametrik testlerden önce normallik varsayımını incelemek için kullanılır. Faktör eklenirse her grup ayrı incelenir. n < 50 ise Shapiro-Wilk, büyük örneklemlerde çarpıklık-basıklık ve histogram birlikte yorumlanır.'},
+cross:{title:'Çapraz Tablolar',boxes:[{k:'r',l:'Satır(lar)',one:1},{k:'c',l:'Sütun(lar)',one:1}],pre:{r:['grup'],c:['cinsiyet']},
+ subs:[{l:'İstatistikler…',opts:[{k:'chi',l:'Ki-kare',t:'chk',d:1},{k:'v',l:'Phi ve Cramér V',t:'chk',d:1},{k:'kap',l:'Kappa (iki değerlendirici arası uyum)',t:'chk'}]},{l:'Hücreler…',opts:[{k:'o',l:'Gözlenen',t:'chk',d:1},{k:'e',l:'Beklenen',t:'chk'},{k:'rp',l:'Satır yüzdesi',t:'chk',d:1},{k:'cp',l:'Sütun yüzdesi',t:'chk'},{k:'tp',l:'Toplam yüzdesi',t:'chk'}]}],
+ help:'İki kategorik değişken arasında ilişki olup olmadığını ki-kare bağımsızlık testiyle sınar. İki değerlendiricinin aynı vakalara verdiği kategorilerin uyumu için İstatistikler… içinden Kappa’yı işaretleyin. Beklenen değeri 5’ten küçük hücre oranı %20’yi geçerse, 2×2 tablolarda Fisher kesin testi raporlanır.'},
+t1:{title:'Tek Örneklem T Testi',boxes:[{k:'v',l:'Test Değişken(ler)i',num:1}],pre:{v:['son_test']},main:[{k:'mu',l:'Test Değeri',t:'num',d:70}],subs:[{l:'Seçenekler…',opts:[GA]}],
+ help:'Bir örneklemin ortalamasını bilinen bir değerle (ör. ölçeğin orta noktası 3, ya da norm değer) karşılaştırır. Varsayım: değişken yaklaşık normal dağılır.'},
+tind:{title:'Bağımsız Örneklemler T Testi',boxes:[{k:'v',l:'Test Değişken(ler)i',num:1},{k:'g',l:'Gruplama Değişkeni',one:1}],pre:{v:['son_test'],g:['grup']},
+ subs:[{l:'Grupları Tanımla…',opts:[{k:'g1',l:'Grup 1',t:'lv',of:'g',i:0},{k:'g2',l:'Grup 2',t:'lv',of:'g',i:1}]},{l:'Seçenekler…',opts:[GA]}],
+ help:'İki bağımsız grubun (ör. deney-kontrol, kadın-erkek) ortalamalarını karşılaştırır. Levene testi anlamlıysa (p < .05) “varyanslar eşit değil” satırı (Welch) okunur. Varsayımlar: normallik, bağımsız gözlemler.'},
+tpair:{title:'Eşleştirilmiş Örneklemler T Testi',boxes:[{k:'p',l:'Eşleştirilmiş Değişkenler',num:1,pairs:1}],pre:{p:['on_test','son_test']},subs:[{l:'Seçenekler…',opts:[GA]}],
+ help:'Aynı kişilerden iki kez alınan ölçümleri (ön test-son test gibi) karşılaştırır. İki değişkeni birlikte seçip oka basın; bir çift oluşur. Varsayım: farkların dağılımı yaklaşık normaldir.'},
+anova:{title:'Tek Yönlü ANOVA',boxes:[{k:'v',l:'Bağımlı Liste',num:1},{k:'g',l:'Faktör',one:1}],pre:{v:['basari'],g:['sinif']},
+ subs:[{l:'Post Hoc…',opts:[{k:'tukey',l:'Tukey',t:'chk',d:1},{k:'bonf',l:'Bonferroni',t:'chk'},{k:'gh',l:'Games-Howell (varyanslar eşit değilse)',t:'chk'}]},{l:'Seçenekler…',opts:[{k:'desc',l:'Betimsel',t:'chk',d:1},{k:'hom',l:'Varyans homojenliği testi',t:'chk',d:1},{k:'welch',l:'Welch',t:'chk'},{k:'chart',l:'Ortalamalar grafiği',t:'chk'}]}],
+ help:'Üç veya daha fazla bağımsız grubun ortalamalarını karşılaştırır. F anlamlıysa farkın hangi gruplar arasında olduğunu Post Hoc testleri gösterir: varyanslar eşitse Tukey, değilse Games-Howell ve Welch.'},
+corr:{title:'İki Değişkenli Korelasyonlar',boxes:[{k:'v',l:'Değişkenler',num:1}],pre:{v:['on_test','son_test','basari','yas']},
+ main:[{k:'pear',l:'Pearson',t:'chk',d:1},{k:'spear',l:'Spearman',t:'chk'},{k:'tail',l:'Anlamlılık testi',t:'radio',d:'2',ch:[['2','İki yönlü'],['1','Tek yönlü']]},{k:'flag',l:'Anlamlı korelasyonları işaretle',t:'chk',d:1}],
+ subs:[{l:'Seçenekler…',opts:[{k:'ms',l:'Ortalamalar ve standart sapmalar',t:'chk',d:1}]}],
+ help:'İki sürekli değişken arasındaki doğrusal ilişkinin yönünü ve gücünü verir. Normal dağılım yoksa ya da veri sıralıysa Spearman seçilir. Eksik veriler çift bazında dışlanır.'},
+reg:{title:'Doğrusal Regresyon',boxes:[{k:'y',l:'Bağımlı',num:1,one:1},{k:'x',l:'Bağımsız(lar)',num:1}],pre:{y:['basari'],x:['on_test','son_test']},
+ subs:[{l:'İstatistikler…',opts:[{k:'ci',l:'Güven aralıkları (%95)',t:'chk'},{k:'desc',l:'Betimseller',t:'chk'},{k:'col',l:'Eşdoğrusallık tanılamaları',t:'chk',d:1},{k:'dw',l:'Durbin-Watson',t:'chk'}]}],
+ help:'Bir veya daha fazla bağımsız değişkenin bağımlı değişkeni ne ölçüde yordadığını gösterir (Enter yöntemi). VIF 10’un, Durbin-Watson 1.5–2.5 aralığının dışına çıkarsa varsayımlar sorgulanmalıdır.'},
+alpha:{title:'Güvenirlik Analizi',boxes:[{k:'v',l:'Maddeler',num:1}],pre:{v:['k1','k2','k3','k4_t|k4','k5']},main:[{k:'model',l:'Model',t:'radio',d:'a',ch:[['a','Alfa']]}],
+ subs:[{l:'İstatistikler…',opts:[{k:'item',l:'Madde',t:'chk'},{k:'scale',l:'Ölçek',t:'chk',d:1},{k:'del',l:'Madde silinirse ölçek',t:'chk',d:1},{k:'ic',l:'Maddeler arası korelasyonlar',t:'chk'},{k:'icc',l:'Sınıf içi korelasyon katsayısı (ICC)',t:'chk'},{k:'im',l:'ICC modeli',t:'radio',d:'mix',ch:[['mix','İki yönlü karma'],['rand','İki yönlü rastgele'],['one','Tek yönlü rastgele']]},{k:'it',l:'ICC türü',t:'radio',d:'abs',ch:[['abs','Mutlak uyum'],['cons','Tutarlılık']]}]}],
+ help:'Bir ölçeğin iç tutarlılığını Cronbach alfa ile hesaplar. Ölçüm güvenirliği (ör. iki değerlendiricinin ya da otomatik ve manuel ölçümün uyumu) için değerlendiricileri sütun olarak taşıyıp İstatistikler… içinden ICC’yi işaretleyin. Ters kodlanması gereken maddeleri önce Dönüştür › Ters Kodla ile çevirin. α ≥ .70 genellikle kabul edilebilir sayılır.'},
+ba:{title:'Bland-Altman Uyum Analizi',boxes:[{k:'p',l:'Ölçüm Çiftleri (Yöntem 1 – Yöntem 2)',num:1,pairs:1}],pre:{p:['on_test','son_test']},main:[{k:'plot',l:'Bland-Altman grafiği',t:'chk',d:1}],subs:[{l:'Seçenekler…',opts:[GA]}],
+ help:'Aynı büyüklüğü ölçen iki yöntemin (ör. otomatik ve manuel ölçüm, iki değerlendirici) uyumunu inceler: sistematik fark (yanlılık), %95 uyum sınırları, ortalama mutlak hata (MAE) ve orantısal yanlılık. Korelasyon uyumu göstermez; uyum için Bland-Altman ve ICC birlikte raporlanır.'},
+rm:{title:'Tekrarlı Ölçümler',boxes:[{k:'w',l:'Denek İçi Değişkenler (ölçüm sırasıyla)',num:1},{k:'g',l:'Denekler Arası Faktör',one:1,opt:1}],pre:{w:['on_test','son_test'],g:['grup']},main:[{k:'fn',l:'Denek içi faktör adı',t:'txt',d:'zaman'}],
+ subs:[{l:'Grafikler…',opts:[{k:'plot',l:'Profil grafiği',t:'chk',d:1}]},{l:'Post Hoc…',opts:[{k:'pw',l:'Ölçümler arası ikili karşılaştırmalar (Bonferroni)',t:'chk',d:1},{k:'se',l:'Basit etkiler: her ölçümde grup karşılaştırması',t:'chk',d:1}]},{l:'Seçenekler…',opts:[{k:'desc',l:'Betimsel istatistikler',t:'chk',d:1},{k:'sph',l:'Küresellik testi ve düzeltmeler',t:'chk',d:1}]}],
+ help:'Aynı kişilerden iki veya daha fazla zamanda alınan ölçümleri karşılaştırır. Denekler arası faktör (ör. egzersiz-kontrol) eklenirse karma desen ANOVA olur ve tedavi etkisi grup × zaman etkileşiminden okunur. Üç veya daha fazla ölçümde küresellik bozulursa Greenhouse-Geisser satırı raporlanır. Analiz yalnızca tüm ölçümleri dolu olan katılımcıları kullanır; eksik veri çoksa doğrusal karma model (R, jamovi) tercih edilmelidir.'},
+chigof:{title:'Ki-kare Testi (Uyum İyiliği)',boxes:[{k:'v',l:'Test Değişkeni',one:1}],pre:{v:['cinsiyet']},main:[{k:'ex',l:'Beklenen değerler',t:'radio',d:'eq',ch:[['eq','Tüm kategoriler eşit']]}],
+ help:'Tek bir kategorik değişkenin kategorilerine düşen gözlem sayılarının eşit dağılıp dağılmadığını sınar.'},
+mw:{title:'İki Bağımsız Örneklem Testi',boxes:[{k:'v',l:'Test Değişken(ler)i',num:1},{k:'g',l:'Gruplama Değişkeni',one:1}],pre:{v:['son_test'],g:['grup']},main:[{k:'mwu',l:'Mann-Whitney U',t:'chk',d:1}],
+ subs:[{l:'Grupları Tanımla…',opts:[{k:'g1',l:'Grup 1',t:'lv',of:'g',i:0},{k:'g2',l:'Grup 2',t:'lv',of:'g',i:1}]}],
+ help:'Bağımsız örneklemler t testinin parametrik olmayan karşılığıdır. Normallik sağlanmadığında ya da veri sıralı olduğunda iki grubu sıra ortalamalarıyla karşılaştırır.'},
+kw:{title:'K Bağımsız Örneklem Testi',boxes:[{k:'v',l:'Test Değişken(ler)i',num:1},{k:'g',l:'Gruplama Değişkeni',one:1}],pre:{v:['basari'],g:['sinif']},main:[{k:'kwh',l:'Kruskal-Wallis H',t:'chk',d:1},{k:'dunn',l:'İkili karşılaştırmalar (Dunn, Bonferroni düzeltmeli)',t:'chk',d:1}],
+ help:'Tek yönlü ANOVA’nın parametrik olmayan karşılığıdır. Üç veya daha fazla bağımsız grubu sıra ortalamalarıyla karşılaştırır.'},
+wil:{title:'İki İlişkili Örneklem Testi',boxes:[{k:'p',l:'Test Çiftleri',num:1,pairs:1}],pre:{p:['on_test','son_test']},main:[{k:'w',l:'Wilcoxon',t:'chk',d:1}],
+ help:'Eşleştirilmiş t testinin parametrik olmayan karşılığıdır. Aynı kişilerden alınan iki ölçümü işaretli sıralar testiyle karşılaştırır.'},
+compute:{title:'Değişken Hesapla',boxes:[{k:'v',l:'Kullanılacak değişkenler',num:1}],pre:{v:['k1','k2','k3','k4_t|k4','k5']},main:[{k:'name',l:'Hedef Değişken',t:'txt',d:'kaygi_ort'},{k:'fn',l:'İşlev',t:'radio',d:'mean',ch:[['mean','MEAN (ortalama)'],['sum','SUM (toplam)']]},{k:'all',l:'Yalnızca tüm değerler doluysa hesapla',t:'chk',d:1}],
+ help:'Ölçek toplam veya ortalama puanı gibi yeni bir değişken oluşturur. Ters maddeleri önce Ters Kodla ile çevirin.'},
+reverse:{title:'Ters Kodla',boxes:[{k:'v',l:'Sayısal Değişkenler',num:1}],pre:{v:['k4']},main:[{k:'min',l:'Ölçek en düşük değeri',t:'num',d:1},{k:'max',l:'Ölçek en yüksek değeri',t:'num',d:5},{k:'mode',l:'Sonuç',t:'radio',d:'new',ch:[['new','Farklı değişkene (adın sonuna _t eklenir)'],['same','Aynı değişkene']]}],
+ help:'Likert tipi ölçeklerde olumsuz ifadeli maddeleri çevirir: yeni değer = en düşük + en yüksek − eski değer (1–5 ölçekte 1↔5, 2↔4).'},
+hist:{title:'Histogram',boxes:[{k:'v',l:'Değişken',num:1,one:1}],pre:{v:['son_test']},main:[{k:'curve',l:'Normal eğriyi göster',t:'chk',d:1}],help:'Sürekli bir değişkenin dağılımını gösterir; normal eğri ile karşılaştırarak normalliği gözle değerlendirmeye yarar.'},
+bar:{title:'Çubuk Grafik',boxes:[{k:'v',l:'Kategori Ekseni',one:1}],pre:{v:['sinif']},help:'Kategorik bir değişkenin her kategorisindeki gözlem sayısını gösterir.'}
+};
+const MENU=[
+ ['Dosya',[['Aç…','open'],['Google Sheets’ten aç…','gsopen'],['Örnek veriyi aç','sample'],['Excel’den yapıştır…','paste'],'-',['Veriyi Google Sheets’e aktar','gsexport'],['Çıktıyı Google Docs’a gönder','gdocall'],'-',['Tüm çıktıyı kopyala','copyall'],['Çıktıyı temizle','clearout']]],
+ ['Düzen',[['Değişken ekle','addvar'],['Satır ekle','addrow']]],
+ ['Görünüm',[['Veri Görünümü','vdata'],['Değişken Görünümü','vvar'],['Çıktı Görüntüleyici','vout'],'-',['Değer etiketlerini aç/kapat','vlabels']]],
+ ['Dönüştür',[['Değişken Hesapla…','A:compute'],['Ters Kodla…','A:reverse']]],
+ ['Analiz',[
+  ['Betimsel İstatistikler',[['Frekanslar…','A:freq'],['Betimseller…','A:desc'],['Keşfet…','A:explore'],['Çapraz Tablolar…','A:cross']]],
+  ['Ortalamaları Karşılaştır',[['Tek Örneklem T Testi…','A:t1'],['Bağımsız Örneklemler T Testi…','A:tind'],['Eşleştirilmiş Örneklemler T Testi…','A:tpair'],['Tek Yönlü ANOVA…','A:anova']]],
+  ['Korelasyon',[['İki Değişkenli…','A:corr']]],
+  ['Genel Doğrusal Model',[['Tekrarlı Ölçümler…','A:rm']]],
+  ['Regresyon',[['Doğrusal…','A:reg']]],
+  ['Ölçek',[['Güvenirlik Analizi…','A:alpha'],['Bland-Altman Uyum Analizi…','A:ba']]],
+  ['Parametrik Olmayan Testler',[['Ki-kare…','A:chigof'],['2 Bağımsız Örneklem…','A:mw'],['K Bağımsız Örneklem…','A:kw'],['2 İlişkili Örneklem…','A:wil']]]]],
+ ['Grafikler',[['Histogram…','A:hist'],['Çubuk Grafik…','A:bar']]],
+ ['Yardım',[['Nasıl kullanılır?','help']]]];
+const PATH={};
+(function walk(items,trail){for(const it of items){if(it==='-')continue;const [l,c]=it;if(Array.isArray(c))walk(c,[...trail,l]);else if(c.startsWith('A:'))PATH[c.slice(2)]=[...trail,l]}})(MENU,[]);
+
+/* ---------- menü ---------- */
+function menuHTML(items){return items.map(it=>it==='-'?'<li><hr></li>':Array.isArray(it[1])?`<li><button class="mi" data-sub>${it[0]}<span>›</span></button><ul>${menuHTML(it[1])}</ul></li>`:`<li><button class="mi" data-cmd="${it[1]}">${it[0]}</button></li>`).join('')}
+$('#menu').innerHTML=MENU.map((m,i)=>`<div><button class="mt" aria-expanded="false" data-m="${i}">${m[0]}</button></div>`).join('');
+let openDD=null;
+function closeMenu(){if(openDD){openDD.remove();openDD=null}document.querySelectorAll('.mt').forEach(b=>b.setAttribute('aria-expanded','false'))}
+$('#menu').addEventListener('click',e=>{const b=e.target.closest('.mt');if(!b)return;const was=b.getAttribute('aria-expanded')==='true';closeMenu();if(was)return;b.setAttribute('aria-expanded','true');const r=b.getBoundingClientRect();const ul=document.createElement('ul');ul.className='dd';ul.innerHTML=menuHTML(MENU[b.dataset.m][1]);ul.style.left=Math.min(r.left,innerWidth-260)+'px';ul.style.top=r.bottom+'px';document.body.appendChild(ul);openDD=ul;
+ ul.addEventListener('click',ev=>{const s=ev.target.closest('[data-sub]');if(s){ev.stopPropagation();const li=s.parentElement;const o=li.classList.contains('open');li.parentElement.querySelectorAll(':scope>li.open').forEach(x=>x.classList.remove('open'));if(!o)li.classList.add('open');return}const c=ev.target.closest('[data-cmd]');if(c){closeMenu();cmd(c.dataset.cmd)}});
+ ul.querySelectorAll('ul').forEach(sub=>{sub.parentElement.addEventListener('mouseenter',()=>{const rr=sub.parentElement.getBoundingClientRect();if(innerWidth>700&&rr.right+280>innerWidth){sub.style.left='auto';sub.style.right='100%'}})})});
+document.addEventListener('click',e=>{if(openDD&&!e.target.closest('.dd')&&!e.target.closest('.mt'))closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(openDD)closeMenu();else if($('#modal').lastElementChild)$('#modal').lastElementChild.querySelector('[data-cancel]')?.click()}});
+
+/* ---------- komutlar ---------- */
+function cmd(c){
+ if(c.startsWith('A:'))return openDlg(c.slice(2));
+ ({open:()=>$('#file').click(),sample:()=>{loadSample();toast('Örnek veri açıldı')},paste:pasteDlg,copyall:()=>copyEl($('#out'),true),clearout:()=>{$('#out').innerHTML=EMPTY;tabNo=0;renderNav()},
+  addvar:addVar,addrow:()=>{D.rows.push(D.vars.map(()=>''));setView('data');renderGrid();const g=$('#grid');g.scrollTop=g.scrollHeight},
+  vdata:()=>setView('data'),vvar:()=>setView('var'),vout:()=>setWin('out'),vlabels:()=>{SHOWL=!SHOWL;$('#showl').checked=SHOWL;renderGrid()},help:helpDlg,gsopen:gsOpenDlg,gsexport:toSheets,gdocall:()=>{if(!$('#out .blk')){toast('Gönderilecek çıktı yok');return}toDocs($('#out'),`${D.name} – çıktı`)}})[c]?.()}
+document.addEventListener('click',e=>{const b=e.target.closest('.tool [data-cmd],.vtabs [data-cmd],.wt [data-cmd]');if(b)cmd(b.dataset.cmd)});
+function setWin(w){$('#wData').hidden=w!=='data';$('#wOut').hidden=w!=='out';$('#swD').setAttribute('aria-pressed',w==='data');$('#swO').setAttribute('aria-pressed',w==='out')}
+function setView(v){VIEW=v;setWin('data');$('#tD').setAttribute('aria-selected',v==='data');$('#tV').setAttribute('aria-selected',v==='var');renderGrid()}
+$('#showl').addEventListener('change',e=>{SHOWL=e.target.checked;renderGrid()});
+$('#dec').addEventListener('change',e=>{DEC=e.target.value;toast('Yeni çıktılarda '+(DEC===','?'virgül':'nokta')+' kullanılacak')});
+$('#tstyle').addEventListener('change',e=>$('#out').classList.toggle('classic',e.target.value==='classic'));
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+
+/* ---------- veri görünümü ---------- */
+const ICON={scale:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 11.5h13M3.5 11.5v-3M6.5 11.5v-2M9.5 11.5v-3M12.5 11.5v-2"/></svg>',ordinal:'<svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="9" width="3" height="5"/><rect x="6.5" y="6" width="3" height="8"/><rect x="11" y="3" width="3" height="11"/></svg>',nominal:'<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="4.5" cy="5" r="2.3"/><circle cx="11.5" cy="5" r="2.3" opacity=".55"/><circle cx="8" cy="11.5" r="2.3" opacity=".8"/></svg>'};
+const MEAS={scale:'Ölçek',ordinal:'Sıralı',nominal:'Nominal'};
+function renderGrid(){const g=$('#grid');$('#dinfo').textContent=`${D.rows.length} vaka, ${D.vars.length} değişken`;$('#fname').textContent=D.name;
+ if(VIEW==='var'){g.innerHTML=`<table><thead><tr><th></th><th>Ad</th><th>Tür</th><th>Etiket</th><th>Değerler (1=Kadın; 2=Erkek)</th><th>Ölçü</th><th>Geçerli N</th></tr></thead><tbody>${D.vars.map((v,i)=>{const n=cats(i).filter(x=>x!==null).length;return `<tr><th>${i+1}</th><td><input data-vv="name" data-i="${i}" value="${esc(v.name)}" aria-label="Ad"></td><td><select data-vv="type" data-i="${i}" aria-label="Tür"><option value="num" ${v.type==='num'?'selected':''}>Sayısal</option><option value="str" ${v.type==='str'?'selected':''}>Dize</option></select></td><td><input class="wide" data-vv="label" data-i="${i}" value="${esc(v.label)}" aria-label="Etiket"></td><td><input class="wide" data-vv="vl" data-i="${i}" value="${esc(fmtVL(v.vl))}" aria-label="Değer etiketleri"></td><td><select data-vv="measure" data-i="${i}" aria-label="Ölçü">${Object.entries(MEAS).map(([k,l])=>`<option value="${k}" ${v.measure===k?'selected':''}>${l}</option>`).join('')}</select></td><td class="ro" style="text-align:right">${n}</td></tr>`}).join('')}</tbody></table>`;return}
+ const max=Math.min(D.rows.length,1000);let h=`<table><thead><tr><th></th>${D.vars.map(v=>`<th title="${esc(v.label||v.name)}">${esc(v.name)}</th>`).join('')}</tr></thead><tbody>`;
+ for(let r=0;r<max;r++){h+=`<tr><th>${r+1}</th>`+D.vars.map((v,c)=>{const raw=D.rows[r][c]??'';if(SHOWL&&v.vl&&v.vl[String(raw).trim()]!=null)return `<td class="ro">${esc(v.vl[String(raw).trim()])}</td>`;return `<td class="${v.type==='num'?'nm':''}"><input data-r="${r}" data-c="${c}" value="${esc(raw)}" aria-label="${esc(v.name)} ${r+1}"></td>`}).join('')+'</tr>'}
+ h+='</tbody></table>';if(D.rows.length>max)h+=`<p class="empty" style="padding:8px 12px">İlk ${max} satır gösteriliyor; analizler tüm ${D.rows.length} satırı kullanır.</p>`;g.innerHTML=h}
+$('#grid').addEventListener('change',e=>{const t=e.target;if(t.dataset.r!=null){D.rows[+t.dataset.r][+t.dataset.c]=t.value;return}
+ if(t.dataset.vv){const i=+t.dataset.i,k=t.dataset.vv,v=D.vars[i];if(k==='name'){const nm=t.value.trim().replace(/\s+/g,'_');if(!nm||D.vars.some((x,j)=>j!==i&&x.name===nm)){toast('Ad boş olamaz ve benzersiz olmalı');t.value=v.name;return}v.name=nm}else if(k==='vl')v.vl=parseVL(t.value);else v[k]=t.value;if(k==='type'&&t.value==='str')v.measure='nominal';renderGrid()}});
+function addVar(){let i=D.vars.length+1;while(D.vars.some(v=>v.name==='VAR'+i))i++;D.vars.push({name:'VAR'+i,type:'num',measure:'scale',label:'',vl:{}});D.rows.forEach(r=>r.push(''));setView('var')}
+
+/* ---------- dosya yükleme ---------- */
+function parseDelim(t){t=t.replace(/^﻿/,'');const first=t.split(/\r?\n/)[0];const d=['\t',';',','].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];const rows=[];let row=[],cell='',q=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}else if(ch==='"'&&cell==='')q=true;else if(ch===d){row.push(cell);cell=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}else cell+=ch}
+ if(cell!==''||row.length){row.push(cell);rows.push(row)}return rows.filter(r=>r.some(c=>String(c).trim()!==''))}
+function loadTable(name,rows,header=true){if(!rows.length)E('Dosyada veri bulunamadı.');const w=Math.max(...rows.map(r=>r.length));let head=header?rows[0].map(String):[];const body=(header?rows.slice(1):rows).map(r=>Array.from({length:w},(_,j)=>r[j]==null?'':r[j]));
+ const names=[];for(let j=0;j<w;j++){let nm=String(head[j]??'').trim().replace(/\s+/g,'_')||'VAR'+(j+1);let k=nm,c=2;while(names.includes(k))k=nm+'_'+c++;names.push(k)}
+ const vars=names.map((nm,j)=>{const vals=body.map(r=>r[j]).filter(v=>String(v).trim()!=='');const nn=vals.filter(v=>isFinite(toNum(v))).length;const num=vals.length>0&&nn/vals.length>=0.95;const uniq=new Set(vals.map(String)).size;return{name:nm,type:num?'num':'str',measure:!num?'nominal':uniq<=7?'ordinal':'scale',label:'',vl:{}}});
+ D={name,vars,rows:body};Object.keys(DS).forEach(k=>delete DS[k]);setView('data');toast(`${body.length} vaka, ${vars.length} değişken yüklendi`)}
+$('#file').addEventListener('change',async e=>{const fl=e.target.files[0];if(!fl)return;e.target.value='';try{const buf=await fl.arrayBuffer();
+ if(/\.(xlsx|xls|ods)$/i.test(fl.name)){if(!window.XLSX)E('Excel okuyucusu yüklenemedi. Dosyayı CSV olarak kaydedip açmayı ya da Excel’den kopyalayıp Dosya › Yapıştır’ı deneyin.');const wb=XLSX.read(buf,{type:'array'});const go=sn=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});loadTable(fl.name+(wb.SheetNames.length>1?' › '+sn:''),rows)};
+  if(wb.SheetNames.length>1)pickSheet(wb.SheetNames,go);else go(wb.SheetNames[0])}
+ else{let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{txt=new TextDecoder('windows-1254').decode(buf)}loadTable(fl.name,parseDelim(txt))}}catch(err){toast(err.message)}});
+function modal(html,cls='sm'){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="dlg ${cls}" role="dialog" aria-modal="true">${html}</div>`;$('#modal').appendChild(m);m.addEventListener('click',e=>{if(e.target.closest('[data-cancel]'))m.remove()});setTimeout(()=>m.querySelector('input,textarea,button.vi,.ok')?.focus(),30);return m}
+function pickSheet(names,go){const m=modal(`<div class="dh"><h2>Sayfa seçin</h2><button class="x" data-cancel aria-label="Kapat">×</button></div><div class="db">${names.map(n=>`<button class="vi" data-s="${esc(n)}">${esc(n)}</button>`).join('')}</div><div class="df"><button data-cancel>İptal</button></div>`);m.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){go(b.dataset.s);m.remove()}})}
+function pasteDlg(){const m=modal(`<div class="dh"><h2>Excel’den yapıştır</h2><button class="x" data-cancel aria-label="Kapat">×</button></div><div class="db"><p class="hint" style="margin-bottom:8px">Excel’de verinizi başlık satırıyla birlikte seçip kopyalayın (Ctrl+C), buraya yapıştırın (Ctrl+V).</p><textarea id="pt" aria-label="Veri"></textarea><label class="opt"><input type="checkbox" id="ph" checked> İlk satır değişken adlarını içeriyor</label></div><div class="df"><button data-cancel>İptal</button><button class="ok" id="pok">Tamam</button></div>`);
+ m.querySelector('#pok').onclick=()=>{try{loadTable('Yapıştırılan veri',parseDelim(m.querySelector('#pt').value),m.querySelector('#ph').checked);m.remove()}catch(e){toast(e.message)}}}
+function helpDlg(){modal(`<div class="dh"><h2>Nasıl kullanılır?</h2><button class="x" data-cancel aria-label="Kapat">×</button></div><div class="db"><ol style="margin:0;padding-left:20px;line-height:1.7"><li><b>Dosya › Aç</b> ile Excel (.xlsx) veya CSV dosyanızı, ya da <b>Dosya › Google Sheets’ten aç</b> ile Google E-Tablolar’daki verinizi açın. İlk satır değişken adları olmalı. SPSS dosyanız varsa SPSS’te Dosya › Farklı Kaydet ile Excel olarak kaydedin.</li><li><b>Değişken Görünümü</b> sekmesinde türü (Sayısal/Dize), etiketi, değer etiketlerini (1=Kadın; 2=Erkek) ve ölçü düzeyini düzenleyin.</li><li><b>Analiz</b> menüsünden testi seçin. Soldaki listeden değişkene tıklayıp ok düğmesiyle kutuya taşıyın (çift tıklama da taşır).</li><li>Sağdaki düğmelerden (Seçenekler…, Post Hoc…) ayarları yapın, <b>Tamam</b>’a basın.</li><li>Sonuç <b>Çıktı Görüntüleyici</b>’de APA tablosu olarak çıkar. “Word’e kopyala” ile tabloyu Word’e yapıştırabilir, “Google Docs” ile Google Drive’ınızda belge olarak oluşturabilirsiniz. Veriyi <b>Dosya › Veriyi Google Sheets’e aktar</b> ile kaydedebilirsiniz. Her çıktının üstünde o sonucu almak için izlediğiniz adımlar yazar.</li></ol><p class="hint" style="margin-top:12px">Verileriniz bu tarayıcıdan çıkmaz. Sayfayı kapattığınızda veri ve çıktılar silinir; çıktıyı Word’e kopyalayarak saklayın.</p></div><div class="df"><button class="ok" data-cancel>Tamam</button></div>`)}
+
+/* ---------- diyalog motoru ---------- */
+function state(id){const a=AN[id];if(!DS[id]){const s={b:{},o:{}};a.boxes.forEach(bx=>{const pre=(a.pre?.[bx.k]||[]).map(n=>n.split('|').map(q=>D.vars.findIndex(v=>v.name===q)).find(i=>i>=0)??-1).filter(i=>i>=0&&(!bx.num||isNum(i)));s.b[bx.k]=bx.pairs?(pre.length>=2?[[pre[0],pre[1]]]:[]):bx.one?pre.slice(0,1):pre});
+ [...(a.main||[]),...(a.subs||[]).flatMap(s=>s.opts)].forEach(o=>{if(o.t!=='lv')s.o[o.k]=o.d??(o.t==='chk'?0:'')});DS[id]=s}return DS[id]}
+function lvOpts(id,o,st){const gi=st.b[o.of]?.[0];if(gi==null)return[];return levels(gi)}
+function optHTML(o,val,id,st){if(o.t==='chk')return `<label class="opt"><input type="checkbox" data-o="${o.k}" ${val?'checked':''}> ${o.l}</label>`;
+ if(o.t==='num')return `<label class="opt">${o.l} <input type="number" step="any" data-o="${o.k}" value="${esc(val)}"></label>`;
+ if(o.t==='txt')return `<label class="opt">${o.l} <input type="text" data-o="${o.k}" value="${esc(val)}"></label>`;
+ if(o.t==='radio')return `<fieldset class="og"><legend>${o.l}</legend>${o.ch.map(([v,l])=>`<label class="opt"><input type="radio" name="r_${o.k}" data-o="${o.k}" value="${v}" ${String(val)===v?'checked':''}> ${l}</label>`).join('')}</fieldset>`;
+ if(o.t==='lv'){const lv=lvOpts(id,o,st);const gi=st.b[o.of]?.[0];if(!lv.length)return `<p class="hint">Önce gruplama değişkenini seçin.</p>`;const cur=val??lv[o.i]??lv[0];return `<label class="opt">${o.l} <select data-o="${o.k}">${lv.map(x=>`<option value="${esc(x)}" ${x===cur?'selected':''}>${lab(gi,x)}${labRaw(gi,x)!==x?' ('+esc(x)+')':''}</option>`).join('')}</select></label>`}}
+function readOpts(root,o){root.querySelectorAll('[data-o]').forEach(el=>{const k=el.dataset.o;if(el.type==='checkbox')o[k]=el.checked?1:0;else if(el.type==='radio'){if(el.checked)o[k]=el.value}else o[k]=el.value})}
+function vitem(i,pressed,extra=''){const v=D.vars[i];return `<button class="vi" ${extra} aria-pressed="${pressed?'true':'false'}" title="${esc(v.name)}">${ICON[v.measure]||ICON.scale}<span class="nm2">${esc(v.label?v.label+' ['+v.name+']':v.name)}</span></button>`}
+function openDlg(id){if(!D.vars.length){toast('Önce Dosya › Aç ile veri açın');return}const a=AN[id],st=state(id);const sel=new Set(),bsel={};let pend=null,msg='';const m=document.createElement('div');m.className='modal';$('#modal').appendChild(m);
+ const used=()=>new Set(a.boxes.filter(b=>!b.pairs).flatMap(b=>st.b[b.k]));
+ function draw(){const u=used();const src=D.vars.map((_,i)=>i).filter(i=>!u.has(i));
+  m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="${a.title}"><div class="dh"><h2>${a.title}</h2><button class="x" data-cancel aria-label="Kapat">×</button></div><div class="db">
+  <div><p class="cap">Değişkenler</p><div class="vlist" id="src">${src.map(i=>vitem(i,sel.has(i),`data-s="${i}"`)).join('')||'<p class="hint" style="padding:6px">Tüm değişkenler taşındı.</p>'}</div></div>
+  <div class="boxes">${a.boxes.map(bx=>{const bs=bsel[bx.k]||new Set();const back=bs.size>0;const items=bx.pairs?[...st.b[bx.k].map((p,j)=>`<button class="vi" data-b="${bx.k}" data-j="${j}" aria-pressed="${bs.has(j)}">${ICON.scale}<span class="nm2">${vname(p[0])} – ${vname(p[1])}</span></button>`),pend!=null?`<div class="vi">${ICON.scale}<span class="nm2">${vname(pend)} – ?</span></div>`:''].join(''):st.b[bx.k].map((vi,j)=>vitem(vi,bs.has(j),`data-b="${bx.k}" data-j="${j}"`)).join('');
+   return `<div class="brow"><button class="arr" data-arr="${bx.k}" aria-label="${back?'Geri taşı':'Taşı'}: ${bx.l}">${back?'◀':'▶'}</button><div class="box ${bx.one?'one':''}"><p class="cap">${bx.l}${bx.opt?' <span style="font-weight:400;color:var(--mute)">(isteğe bağlı)</span>':''}</p><div class="vlist">${items}</div></div></div>`}).join('')}</div>
+  <div class="subs">${(a.subs||[]).map((s,j)=>`<button data-sub="${j}">${s.l}</button>`).join('')}</div>
+  ${a.main?`<div class="mo">${a.main.map(o=>optHTML(o,st.o[o.k],id,st)).join('')}</div>`:''}
+  <p class="msg" role="alert">${msg}</p><div class="help" id="hlp" hidden><b>Ne zaman kullanılır?</b> ${a.help}<br><b>Menü yolu:</b> ${PATH[id].join(' › ')}</div></div>
+  <div class="df"><button data-help>Yardım</button><button data-reset>Sıfırla</button><button data-cancel>İptal</button><button class="ok" data-ok>Tamam</button></div></div>`}
+ function move(k){const bx=a.boxes.find(b=>b.k===k);const bs=bsel[k];msg='';
+  if(bs&&bs.size){st.b[k]=st.b[k].filter((_,j)=>!bs.has(j));bsel[k]=new Set();return}
+  if(!sel.size&&!(bx.pairs&&pend!=null)){msg='Önce soldaki listeden bir değişken seçin.';return}
+  let pick=[...sel];if(bx.num){const bad=pick.filter(i=>!isNum(i));if(bad.length){msg=`${bad.map(vname).join(', ')} sayısal değil; bu kutuya yalnızca sayısal değişkenler taşınabilir. Gerekirse Değişken Görünümü’nde türünü değiştirin.`;pick=pick.filter(i=>isNum(i))}}
+  if(bx.pairs){for(const i of pick){if(pend==null)pend=i;else{st.b[k].push([pend,i]);pend=null}}}else if(bx.one)st.b[k]=pick.slice(0,1);else st.b[k]=[...st.b[k],...pick];sel.clear()}
+ m.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.s!=null){const i=+t.dataset.s;sel.has(i)?sel.delete(i):sel.add(i);Object.keys(bsel).forEach(k=>bsel[k]=new Set());draw();return}
+  if(t.dataset.b!=null){const k=t.dataset.b,j=+t.dataset.j;bsel[k]=bsel[k]||new Set();bsel[k].has(j)?bsel[k].delete(j):bsel[k].add(j);sel.clear();draw();return}
+  if(t.dataset.arr){readOpts(m,st.o);move(t.dataset.arr);draw();return}
+  if(t.dataset.sub!=null){readOpts(m,st.o);subDlg(id,st,+t.dataset.sub);return}
+  if(t.dataset.help!=null){m.querySelector('#hlp').hidden=!m.querySelector('#hlp').hidden;return}
+  if(t.dataset.reset!=null){delete DS[id];Object.assign(st,state(id));DS[id]=st;st.b={};a.boxes.forEach(b=>st.b[b.k]=[]);sel.clear();pend=null;msg='';draw();return}
+  if(t.dataset.cancel!=null){m.remove();return}
+  if(t.dataset.ok!=null){readOpts(m,st.o);try{for(const bx of a.boxes)if(!bx.opt&&!st.b[bx.k].length)E(`“${bx.l}” kutusuna en az bir değişken taşıyın.`);const html=RUN[id](st.b,st.o,st);m.remove();addBlock(id,html,steps(id,st))}catch(err){msg=esc(err.message);draw();console.error(err)}}});
+ m.addEventListener('dblclick',e=>{const t=e.target.closest('[data-s]');if(!t)return;sel.clear();sel.add(+t.dataset.s);const bx=a.boxes.find(b=>!(b.one&&st.b[b.k].length))||a.boxes[0];readOpts(m,st.o);move(bx.k);draw()});
+ m.addEventListener('change',e=>{if(e.target.dataset.o)readOpts(m,st.o)});
+ draw();setTimeout(()=>m.querySelector('.vi')?.focus(),30)}
+function subDlg(id,st,j){const s=AN[id].subs[j];const tmp={...st.o};const m=modal(`<div class="dh"><h2>${AN[id].title}: ${s.l.replace('…','')}</h2><button class="x" data-cancel aria-label="Kapat">×</button></div><div class="db">${s.opts.map(o=>optHTML(o,tmp[o.k],id,st)).join('')}</div><div class="df"><button data-cancel>İptal</button><button class="ok" data-cont>Devam</button></div>`);
+ m.querySelector('[data-cont]').onclick=()=>{readOpts(m,st.o);s.opts.filter(o=>o.t==='lv').forEach(o=>st.o['_seen_'+o.k]=1);m.remove()}}
+function lvGet(st,k,gi,i){const lv=levels(gi);return st.o[k]!=null&&lv.includes(st.o[k])?st.o[k]:lv[i]}
+function steps(id,st){const a=AN[id],out=[`Menüden <b>${PATH[id].join(' › ')}</b> komutunu seçin.`];
+ a.boxes.forEach(bx=>{const v=st.b[bx.k];if(!v.length)return;const names=bx.pairs?v.map(p=>`${vname(p[0])} ile ${vname(p[1])}`).join(', '):v.map(vname).join(', ');out.push(bx.pairs?`${names} değişkenlerini birlikte seçip ▶ ile <q>${bx.l}</q> kutusuna çift olarak taşıyın.`:`${names} değişken${v.length>1?'lerini':'ini'} seçip ▶ ile <q>${bx.l}</q> kutusuna taşıyın.`)});
+ const desc=o=>{const v=st.o[o.k];if(o.t==='chk')return v?`<q>${o.l}</q> işaretli`:null;if(o.t==='radio')return `${o.l}: <q>${o.ch.find(c=>c[0]===String(v))?.[1]}</q>`;if(o.t==='lv'){const gi=st.b[o.of]?.[0];return gi==null?null:`${o.l} = ${lab(gi,lvGet(st,o.k,gi,o.i))}`}return `${o.l}: <q>${esc(v)}</q>`};
+ const mo=(a.main||[]).map(desc).filter(Boolean);if(mo.length)out.push('Pencerede '+mo.join(', ')+' olsun.');
+ (a.subs||[]).forEach(s=>{const d=s.opts.map(desc).filter(Boolean);if(d.length)out.push(`<b>${s.l}</b> düğmesine basın: ${d.join(', ')}. <b>Devam</b>’a basın.`)});
+ out.push('<b>Tamam</b>’a basın. Sonuç Çıktı Görüntüleyici’de açılır.');return out}
+
+/* ---------- çıktı ---------- */
+const EMPTY='<p class="empty">Henüz çıktı yok. Analiz menüsünden bir test seçin; sonuçlar burada APA tablosu olarak görünür.</p>';
+function addBlock(id,html,st,quiet){const out=$('#out');out.querySelector('.empty')?.remove();const n=++blkNo;const now=new Date();const el=document.createElement('article');el.className='blk';el.id='b'+n;el.dataset.id=id;
+ el.innerHTML=`<div class="bh"><h3>${AN[id].title}<span class="meta">${esc(D.name)} · ${now.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}</span></h3><div class="bt"><button data-copy>Word’e kopyala</button><button data-gdoc>Google Docs</button><button data-del>Sil</button></div></div>${st?`<details class="steps" open><summary>Bu çıktıyı almak için adımlar</summary><ol>${st.map(s=>`<li>${s}</li>`).join('')}</ol></details>`:''}${html}`;
+ out.appendChild(el);renderNav();if(quiet)return;setWin('out');requestAnimationFrame(()=>el.scrollIntoView({block:'start'}))}
+$('#out').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const blk=b.closest('.blk');if(b.dataset.del!=null){blk.remove();if(!$('#out .blk'))$('#out').innerHTML=EMPTY;renderNav()}if(b.dataset.copy!=null)copyEl(blk);if(b.dataset.gdoc!=null)toDocs(blk,`${AN[blk.dataset.id]?.title||'Çıktı'} – ${D.name}`)});
+function renderNav(){$('#nav').innerHTML=[...document.querySelectorAll('#out .blk')].map(b=>`<a href="#" data-go="${b.id}">${esc(b.querySelector('h3').firstChild.textContent)}</a>`+[...b.querySelectorAll('figure.apa')].map((f,j)=>`<a href="#" class="t" data-go="${b.id}" data-f="${j}">${esc(f.querySelector('.tn').textContent)}</a>`).join('')).join('')}
+$('#nav').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();const b=document.getElementById(a.dataset.go);(a.dataset.f!=null?b.querySelectorAll('figure.apa')[a.dataset.f]:b).scrollIntoView({block:'start'})});
+function wordify(root){root.querySelectorAll('.bt,.steps,.chart').forEach(x=>x.remove());root.querySelectorAll('h3').forEach(h=>{h.querySelector('.meta')?.remove();h.style.cssText='font:bold 12pt "Times New Roman";margin:12pt 0 6pt'});
+ root.querySelectorAll('figure').forEach(fg=>{fg.style.cssText='margin:12pt 0';fg.querySelector('.tn').style.cssText='font:bold 12pt "Times New Roman"';fg.querySelector('.tt').style.cssText='font:italic 12pt "Times New Roman";margin-bottom:4pt'});
+ root.querySelectorAll('table').forEach(t=>{t.setAttribute('cellspacing','0');t.style.cssText='border-collapse:collapse;font:11pt "Times New Roman"';const hr=t.tHead.rows;[...hr[0].cells].forEach(c=>c.style.borderTop='1.5pt solid black');[...hr[hr.length-1].cells].forEach(c=>c.style.borderBottom='1pt solid black');t.querySelectorAll('th.u').forEach(c=>c.style.borderBottom='1pt solid black');const br=t.tBodies[0].rows;[...br[br.length-1].cells].forEach(c=>c.style.borderBottom='1.5pt solid black');t.querySelectorAll('th,td').forEach(c=>{c.style.padding='2pt 6pt';c.style.fontWeight=c.classList.contains('b')?'bold':'normal';c.style.textAlign=(c.tagName==='TH'&&c.cellIndex===0)||c.classList.contains('l')?'left':c.classList.contains('c')?'center':'right'})});
+ root.querySelectorAll('.note,.rep,.warn').forEach(p=>{p.style.cssText='font:12pt "Times New Roman";margin:4pt 0'});root.querySelectorAll('.rep b').forEach(b=>b.remove())}
+async function copyEl(el,all){if(all&&!el.querySelector('.blk')){toast('Kopyalanacak çıktı yok');return}const c=el.cloneNode(true);wordify(c);const html=`<html><body>${c.innerHTML}</body></html>`,text=c.innerText;
+ try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);toast('Kopyalandı. Word’e yapıştırabilirsiniz (Ctrl+V).')}
+ catch{try{const h=document.createElement('div');h.style.cssText='position:fixed;left:-9999px;top:0';h.innerHTML=c.innerHTML;document.body.appendChild(h);const r=document.createRange();r.selectNodeContents(h);const s=getSelection();s.removeAllRanges();s.addRange(r);const ok=document.execCommand('copy');s.removeAllRanges();h.remove();toast(ok?'Kopyalandı. Word’e yapıştırabilirsiniz (Ctrl+V).':'Kopyalanamadı: tabloyu fareyle seçip Ctrl+C ile kopyalayın.')}catch{toast('Kopyalanamadı: tabloyu fareyle seçip Ctrl+C ile kopyalayın.')}}}
+
+/* ---------- Google (kullanıcının claude.ai bağlayıcıları) ---------- */
+let MCP=null,gBusy=false;(async()=>{try{MCP=await window.claude?.use?.('mcp')}catch{}})();
+const GD='Google Drive',GS='Google Sheets';
+function gErr(e,s){const c=e&&e.code;return({needs_reauth:`${s} bağlantınızın oturumu sona ermiş. claude.ai › Ayarlar › Bağlayıcılar’dan yeniden bağlayın.`,server_not_connected:`${s} bağlı değil. claude.ai › Ayarlar › Bağlayıcılar’dan ${s} ekleyin.`,selection_required:`Birden fazla ${s} bağlantınız var; açılan pencereden birini seçin ve tekrar deneyin.`,not_in_manifest:`${s} bu sayfa için izin verilmedi.`,approval_required:'Bu işlem için izniniz gerekiyor. Sayfa claude.ai’de açıkken tekrar deneyin ve açılan pencerede izin verin.',blocked_by_policy:`${s} bu işlem için kullanılamıyor.`,server_unavailable:`${s} şu an yanıt vermiyor. Biraz sonra tekrar deneyin; işlem yapılmış olabilir, önce Drive’ınıza bakın.`,upstream_error:`${s} ile işlem tamamlanamadı; işlem yapılmış olabilir, önce Drive’ınıza bakın.`,tool_error:`${s} hata döndürdü.`,held_export:e.message||'Google bağlantısı bu görünümde çalışamıyor.',not_granted:'Google bağlantısı bu görünümde kullanılamıyor.',capability_disabled:'Google bağlantısı bu görünümde kullanılamıyor.'}[c])||`${s} ile işlem başarısız oldu.`}
+async function gcall(s,tool,input){if(!MCP)E('Google bağlantısı yalnızca sayfa claude.ai’de açıkken çalışır.');try{return(await MCP.callTool(s,tool,input)).payload}catch(e){console.error(e);throw new Error(gErr(e,s))}}
+function findKey(o,k,d=0){if(!o||typeof o!=='object'||d>5)return null;if(typeof o[k]==='string')return o[k];for(const v of Object.values(o)){const r=findKey(v,k,d+1);if(r)return r}return null}
+function findGrid(o,d=0){if(!o||typeof o!=='object'||d>5)return null;if(Array.isArray(o.values)&&o.values.every(Array.isArray))return o.values;for(const v of Object.values(o)){const r=findGrid(v,d+1);if(r)return r}return null}
+function gLink(p,kind){const w=findKey(p,'webViewLink');if(w&&w.startsWith('https://'))return w;const id=findKey(p,'id');return id?`https://docs.google.com/${kind}/d/${encodeURIComponent(id)}/edit`:null}
+function gDone(title,name,url){const m=modal(`<div class="dh"><h2>${title}</h2><button class="x" data-cancel aria-label="Kapat">×</button></div><div class="db"><p style="margin:0 0 12px"><b></b> Google Drive’ınızda oluşturuldu.</p>${url?`<a class="tb" style="text-decoration:none;display:inline-flex" target="_blank" rel="noopener" href="${esc(url)}">Aç</a>`:'<p class="hint">Dosyayı Google Drive’ınızın ana klasöründe bulabilirsiniz.</p>'}</div><div class="df"><button class="ok" data-cancel>Tamam</button></div>`);m.querySelector('p b').textContent=name}
+function gFail(msg){const m=modal(`<div class="dh"><h2>Google işlemi tamamlanamadı</h2><button class="x" data-cancel aria-label="Kapat">×</button></div><div class="db"><p style="margin:0"></p></div><div class="df"><button class="ok" data-cancel>Tamam</button></div>`);m.querySelector('.db p').textContent=msg}
+async function gRun(label,fn){if(gBusy)return;gBusy=true;toast(label);try{await fn()}catch(e){gFail(e.message)}finally{gBusy=false}}
+function toDocs(el,title){title=title.replace(/[\u0000-\u001f]/g,' ').slice(0,180);gRun('Google Docs’a gönderiliyor…',async()=>{const c=el.cloneNode(true);wordify(c);c.querySelectorAll('.empty').forEach(x=>x.remove());const html=`<html><head><meta charset="utf-8"></head><body>${c.innerHTML}</body></html>`;const p=await gcall(GD,'create_file',{title,textContent:html,contentMimeType:'text/html'});gDone('Google Docs belgesi hazır',title,gLink(p,'document'))})}
+function toSheets(){if(!D.vars.length){toast('Aktarılacak veri yok');return}const q=v=>{v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const csv=[D.vars.map(v=>q(v.name)),...D.rows.map(r=>D.vars.map((v,j)=>q(SHOWL&&v.vl&&v.vl[String(r[j]).trim()]!=null?v.vl[String(r[j]).trim()]:r[j])))].map(r=>r.join(',')).join('\n');const title=`${D.name} – veri`.slice(0,180);
+ gRun('Google Sheets’e aktarılıyor…',async()=>{const p=await gcall(GD,'create_file',{title,textContent:csv,contentMimeType:'text/csv'});gDone('Google Sheets tablosu hazır',title,gLink(p,'spreadsheets'))})}
+function gsOpenDlg(){const m=modal(`<div class="dh"><h2>Google Sheets’ten aç</h2><button class="x" data-cancel aria-label="Kapat">×</button></div><div class="db"><p class="hint" style="margin-bottom:8px">Google E-Tablolar dosyasının bağlantısını yapıştırın (Google Formlar yanıt tablosu da olur). İlk satır değişken adları olmalı.</p><label class="opt" style="display:grid;gap:4px">Bağlantı <input type="text" id="gsu" style="width:100%" placeholder="https://docs.google.com/spreadsheets/d/…"></label></div><div class="df"><button data-cancel>İptal</button><button class="ok" id="gsok">Aç</button></div>`);
+ m.querySelector('#gsok').onclick=()=>{const u=m.querySelector('#gsu').value.trim();const id=(u.match(/\/d\/([A-Za-z0-9_-]{20,})/)||u.match(/^([A-Za-z0-9_-]{20,})$/)||[])[1];if(!id){toast('Geçerli bir Google Sheets bağlantısı yapıştırın');return}m.remove();
+  gRun('Google Sheets’ten okunuyor…',async()=>{const meta=await gcall(GS,'get_spreadsheet',{spreadsheetId:id,fields:['properties.title','sheets.properties.title']});const nm=findKey(meta?.properties||meta,'title')||'Google Sheets';const titles=(meta?.sheets||[]).map(s=>s?.properties?.title).filter(Boolean);
+   const go=async t=>{const p=await gcall(GS,'get_values',{spreadsheetId:id,range:t?`'${t.replace(/'/g,"''")}'`:'A1:ZZ100000'});const g=findGrid(p);if(!g||!g.length)E('Sayfada veri bulunamadı.');loadTable(nm+(titles.length>1?' › '+t:''),g)};
+   if(titles.length>1){gBusy=false;pickSheet(titles,t=>gRun('Google Sheets’ten okunuyor…',()=>go(t)))}else await go(titles[0])})}}
+
+/* ---------- analizler ---------- */
+const RUN={};
+function grp(vi,gi,g1,g2){const x=nums(vi),g=cats(gi),a=[],b=[];x.forEach((v,i)=>{if(!isFinite(v))return;if(g[i]===g1)a.push(v);else if(g[i]===g2)b.push(v)});return[a,b]}
+function groupsAll(vi,gi){const x=nums(vi),g=cats(gi),lv=levels(gi);const gs=lv.map(l=>x.filter((v,i)=>isFinite(v)&&g[i]===l));return{lv:lv.filter((_,j)=>gs[j].length),gs:gs.filter(a=>a.length)}}
+function two(st,gi){const g1=lvGet(st,'g1',gi,0),g2=lvGet(st,'g2',gi,1);if(g1==null||g2==null)E('Gruplama değişkeninde en az iki farklı değer olmalı.');if(g1===g2)E('Grup 1 ve Grup 2 farklı olmalı (Grupları Tanımla…).');return[g1,g2]}
+const ciOf=o=>{const c=+o.ci||95;if(!(c>50&&c<100))E('Güven aralığı 50 ile 100 arasında olmalı.');return c};
+
+RUN.freq=(b,o)=>{let h='';const sv=['mean','med','mode','sd','min','max','sk','ku'].filter(k=>o[k]);const SN={mean:'Ortalama',med:'Medyan',mode:'Mod',sd:'Standart sapma',min:'Minimum',max:'Maksimum',sk:'Çarpıklık',ku:'Basıklık'};
+ if(sv.length){const vs=b.v.filter(isNum);if(vs.length){const ds=vs.map(i=>St.describe(nums(i).filter(isFinite)));let note='';const rows=[['N geçerli',...ds.map(d=>d.n)],['N eksik',...vs.map((i,j)=>D.rows.length-ds[j].n)]];sv.forEach(k=>rows.push([SN[k],...vs.map((i,j)=>{const d=ds[j];if(k==='mode'){const mo=St.mode(nums(i).filter(isFinite));if(mo.multi)note='ᵃ Birden çok mod var; en küçüğü gösterilmiştir.';return f(mo.v)+(mo.multi?'ᵃ':'')}return f({mean:d.mean,med:d.med,sd:d.sd,min:d.min,max:d.max,sk:d.sk,ku:d.ku}[k])})]));h+=T('İstatistikler',[['',...vs.map(vn)]],rows.map(r=>[L(r[0]),...r.slice(1)]),note)}}
+ if(o.tab)b.v.forEach(i=>{const c=cats(i),valid=c.filter(x=>x!==null),N=c.length,lv=levels(i);let cum=0;const rows=lv.map(l=>{const n=valid.filter(x=>x===l).length;cum+=n;return[L(lab(i,l)),n,f(100*n/N,1),f(100*n/valid.length,1),f(100*cum/valid.length,1)]});rows.push({cells:[L('<b>Toplam</b>'),valid.length,f(100*valid.length/N,1),'100.0'.replace('.',DEC),''],sub:1});if(N>valid.length)rows.push([L('Eksik'),N-valid.length,f(100*(N-valid.length)/N,1),'','']);
+  h+=T(`${vn(i)} Değişkeninin Frekans Dağılımı`,[['Kategori','<i>f</i>','%','Geçerli %','Birikimli %']],rows);
+  if(o.gr==='bar')h+=svgBars(vn(i),lv.map(l=>labRaw(i,l)),lv.map(l=>valid.filter(x=>x===l).length),'Frekans');
+  if(o.gr==='hist'&&isNum(i))h+=svgHist(vn(i),nums(i).filter(isFinite),1)});
+ if(b.v.length===1&&o.tab){const i=b.v[0],c=cats(i).filter(x=>x!==null),lv=levels(i);h+=REP(`${vn(i)} değişkenine göre katılımcıların dağılımı: ${lv.map(l=>{const k=c.filter(x=>x===l).length;return `${lab(i,l)} <i>n</i> = ${k} (%${f(100*k/c.length,1)})`}).join(', ')}; toplam <i>N</i> = ${c.length}.`)}
+ if(!h)E('Frekans tablosu veya en az bir istatistik seçin.');return h};
+RUN.desc=(b,o)=>{const ks=['mean','sum','sd','var','range','min','max','se','skku'].filter(k=>o[k]);const head=['Değişken','<i>N</i>'];const cols=[];const add=(h,fn)=>{head.push(h);cols.push(fn)};
+ if(o.min)add('Min.',d=>f(d.min));if(o.max)add('Maks.',d=>f(d.max));if(o.range)add('Ranj',d=>f(d.max-d.min));if(o.sum)add('Toplam',d=>f(d.sum));if(o.mean)add('Ort.',d=>f(d.mean));if(o.se)add('Ort. SH',d=>f(d.se));if(o.sd)add('<i>SS</i>',d=>f(d.sd));if(o.var)add('Varyans',d=>f(d.vari));if(o.skku){add('Çarpıklık',d=>f(d.sk));add('SH',d=>f(d.skSE));add('Basıklık',d=>f(d.ku));add('SH',d=>f(d.kuSE))}
+ const rows=b.v.map(i=>{const x=nums(i).filter(isFinite);if(x.length<2)E(`${vname(i)} için en az iki geçerli değer gerekir.`);const d=St.describe(x);return[L(vn(i)),d.n,...cols.map(c=>c(d))]});
+ const lw=D.rows.filter(r=>b.v.every(i=>isFinite(toNum(r[i])))).length;rows.push({cells:[L('Geçerli N (liste bazında)'),lw,...cols.map(()=>'')],sub:1});
+ let h=T('Değişkenlere İlişkin Betimsel İstatistikler',[head],rows,o.skku?'Çarpıklık ve basıklık değerlerinin ±1.5 (bazı kaynaklarda ±2) aralığında olması, dağılımın normale yakın olduğu şeklinde yorumlanır.':'');
+ if(o.z){const made=[];b.v.forEach(i=>{const x=nums(i),v=x.filter(isFinite),m=St.mean(v),s=St.sd(v);let nm='Z'+D.vars[i].name;while(D.vars.some(q=>q.name===nm))nm+='_';D.vars.push({name:nm,type:'num',measure:'scale',label:'Zpuan: '+(D.vars[i].label||D.vars[i].name),vl:{}});D.rows.forEach((r,k)=>r.push(isFinite(x[k])?+((x[k]-m)/s).toFixed(5):''));made.push(esc(nm))});renderGrid();h+=WARN(`Veri dosyasına yeni değişkenler eklendi: ${made.join(', ')}.`)}
+ const d0=St.describe(nums(b.v[0]).filter(isFinite));h+=REP(`${vn(b.v[0])} puanlarının ortalaması ${f(d0.mean)} (<i>SS</i> = ${f(d0.sd)}), en düşük ve en yüksek değerler sırasıyla ${f(d0.min)} ve ${f(d0.max)} olarak bulunmuştur (<i>n</i> = ${d0.n}).`);return h};
+RUN.explore=(b,o)=>{const gi=b.g[0];let h='';const sets=[];b.v.forEach(i=>{if(gi==null)sets.push([i,null,nums(i).filter(isFinite)]);else{const {lv,gs}=groupsAll(i,gi);lv.forEach((l,j)=>sets.push([i,l,gs[j]]))}});
+ const gh=gi!=null?[vn(gi)]:[];const gc=(l)=>gi!=null?[L(lab(gi,l))]:[];
+ if(o.desc)h+=T('Betimsel İstatistikler',[['Değişken',...gh,'<i>n</i>','Ort.','%95 GA','Medyan','<i>SS</i>','Min.','Maks.','ÇAA','Çarpıklık (SH)','Basıklık (SH)']],sets.map(([i,l,x])=>{const d=St.describe(x);const tc=St.qt(.05,d.n-1)*d.se;return[L(vn(i)),...gc(l),d.n,f(d.mean),`[${f(d.mean-tc)}, ${f(d.mean+tc)}]`,f(d.med),f(d.sd),f(d.min),f(d.max),f(d.q3-d.q1),`${f(d.sk)} (${f(d.skSE)})`,`${f(d.ku)} (${f(d.kuSE)})`]}),'GA = güven aralığı; ÇAA = çeyrekler arası açıklık; SH = standart hata.');
+ if(o.norm){let star=false;const rows=sets.map(([i,l,x])=>{const k=St.lillie(x),s=St.shapiro(x);let kp='–';if(k){if(k.p>0.2){kp=fz(0.2,3)+'*';star=true}else kp=fp(k.p)}return[L(vn(i)),...gc(l),k?f(k.D,3):'–',x.length,kp,s?f(s.W,3):'–',x.length,s?fp(s.p):'–']});
+  h+=T('Normallik Testleri',[[{h:''},...(gi!=null?[{h:''}]:[]),{h:'Kolmogorov-Smirnov<sup>a</sup>',cs:3,c:'c u'},{h:'Shapiro-Wilk',cs:3,c:'c u'}],['Değişken',...gh,'İstatistik','<i>sd</i>','<i>p</i>','İstatistik','<i>sd</i>','<i>p</i>']],rows,`ᵃ Lilliefors anlamlılık düzeltmesi.${star?' * Gerçek anlamlılığın alt sınırıdır.':''} <i>p</i> > .05 ise dağılım normalden anlamlı düzeyde farklı değildir.`);
+  const txt=sets.map(([i,l,x])=>{const s=St.shapiro(x);if(!s)return'';return `${vn(i)}${l!=null?' ('+lab(gi,l)+')':''} için <i>W</i>(${x.length}) = ${f(s.W,3)}, ${pS(s.p)}${sig(s.p)?' (normal değil)':' (normal)'}`}).filter(Boolean);
+  h+=REP(`Shapiro-Wilk testi sonuçlarına göre ${txt.join('; ')}. Çarpıklık ve basıklık katsayıları da birlikte değerlendirilmelidir; büyük örneklemlerde (<i>n</i> > 50) bu testler küçük sapmalara bile duyarlıdır.`)}
+ if(o.hist)sets.forEach(([i,l,x])=>{if(x.length>2)h+=svgHist(`${vn(i)}${l!=null?' · '+lab(gi,l):''}`,x,1)});if(!h)E('En az bir çıktı seçin (İstatistikler… veya Grafikler…).');return h};
+RUN.cross=(b,o)=>{const ri=b.r[0],ci=b.c[0];const rc=cats(ri),cc=cats(ci);const rl=levels(ri),cl=levels(ci);if(rl.length<2||cl.length<2)E('Her iki değişkenin de en az iki kategorisi olmalı.');
+ const O=rl.map(r=>cl.map(c=>0));let N=0;rc.forEach((r,k)=>{if(r===null||cc[k]===null)return;O[rl.indexOf(r)][cl.indexOf(cc[k])]++;N++});const R=O.map(r=>St.sum(r)),C=cl.map((_,j)=>St.sum(O.map(r=>r[j])));const Ex=O.map((r,i)=>r.map((_,j)=>R[i]*C[j]/N));
+ const stats=[['o','Gözlenen',(i,j)=>O[i][j],i=>R[i],j=>C[j],N],['e','Beklenen',(i,j)=>f(Ex[i][j],1),i=>f(R[i],1),j=>f(C[j],1),f(N,1)],['rp','Satır %',(i,j)=>f(100*O[i][j]/R[i],1),i=>f(100,1),j=>f(100*C[j]/N,1),f(100,1)],['cp','Sütun %',(i,j)=>f(100*O[i][j]/C[j],1),i=>f(100*R[i]/N,1),j=>f(100,1),f(100,1)],['tp','Toplam %',(i,j)=>f(100*O[i][j]/N,1),i=>f(100*R[i]/N,1),j=>f(100*C[j]/N,1),f(100,1)]].filter(s=>o[s[0]]);
+ if(!stats.length)stats.push(['o','Gözlenen',(i,j)=>O[i][j],i=>R[i],j=>C[j],N]);const rows=[];
+ rl.forEach((r,i)=>stats.forEach((s,k)=>rows.push({cells:[k?L(''):L(lab(ri,r)),L(s[1]),...cl.map((_,j)=>s[2](i,j)),s[3](i)],sub:k===0&&i>0})));stats.forEach((s,k)=>rows.push({cells:[k?L(''):L('Toplam'),L(s[1]),...cl.map((_,j)=>s[4](j)),s[5]],sub:k===0}));
+ let h=T(`${vn(ri)} ve ${vn(ci)} Değişkenlerinin Çapraz Tablosu`,[[{h:''},{h:''},{h:vn(ci),cs:cl.length,c:'c u'},{h:''}],[vn(ri),'',...cl.map(c=>lab(ci,c)),'Toplam']],rows);
+ const chi=St.sum(O.flatMap((r,i)=>r.map((v,j)=>(v-Ex[i][j])**2/Ex[i][j]))),df=(rl.length-1)*(cl.length-1),p=St.pchi(chi,df);const G2=2*St.sum(O.flatMap((r,i)=>r.map((v,j)=>v>0?v*Math.log(v/Ex[i][j]):0)));
+ const low=Ex.flat().filter(e=>e<5).length,minE=Math.min(...Ex.flat());const is22=rl.length===2&&cl.length===2;const V=Math.sqrt(chi/(N*Math.min(rl.length-1,cl.length-1)));
+ if(o.chi){const tr=[[L('Pearson ki-kare'),f(chi,3),df,fp(p),'']];let fis=NaN;if(is22){const yc=St.sum(O.flatMap((r,i)=>r.map((v,j)=>Math.max(0,Math.abs(v-Ex[i][j])-0.5)**2/Ex[i][j])));tr.push([L('Süreklilik düzeltmesi<sup>b</sup>'),f(yc,3),1,fp(St.pchi(yc,1)),''])}tr.push([L('Olabilirlik oranı'),f(G2,3),df,fp(St.pchi(G2,df)),'']);if(is22){fis=St.fisher(O[0][0],O[0][1],O[1][0],O[1][1]);tr.push([L('Fisher kesin testi'),'','','',fp(fis)])}tr.push({cells:[L('Geçerli N'),N,'','',''],sub:1});
+  h+=T('Ki-kare Testleri',[['Test','Değer','<i>sd</i>','<i>p</i> (iki yönlü)','Kesin <i>p</i>']],tr,`ᵃ ${low} hücrede (%${f(100*low/(rl.length*cl.length),1)}) beklenen değer 5’ten küçüktür. En küçük beklenen değer: ${f(minE,2)}.${is22?' ᵇ Yalnızca 2×2 tablolar için hesaplanır.':''}`);
+  if(low/(rl.length*cl.length)>0.2)h+=WARN(`Hücrelerin %20’sinden fazlasında beklenen değer 5’ten küçük. ${is22?'Bu durumda Fisher kesin testi sonucunu raporlayın.':'Kategorileri birleştirmeyi düşünün; ki-kare sonucu güvenilir olmayabilir.'}`);
+  const useF=is22&&low/4>0.2;h+=REP(`${vn(ri)} ile ${vn(ci)} arasında ${sig(useF?fis:p)?'anlamlı bir ilişki bulunmuştur':'anlamlı bir ilişki bulunmamıştır'}, ${useF?`Fisher kesin testi ${pS(fis)}`:`χ²(${df}, <i>N</i> = ${N}) = ${f(chi)}, ${pS(p)}`}${o.v?`, Cramér <i>V</i> = ${fz(V)}`:''}.`)}
+ if(o.kap){const U=[...new Set([...rl,...cl])].sort(cmp);const K=U.map(a=>U.map(b=>0));rc.forEach((r,q)=>{if(r!==null&&cc[q]!==null)K[U.indexOf(r)][U.indexOf(cc[q])]++});const kp=St.kappa(K);const ci=[kp.k-1.96*kp.ase,kp.k+1.96*kp.ase];const lk=kp.k<0?'uyum yok':kp.k<=0.2?'çok zayıf':kp.k<=0.4?'zayıf':kp.k<=0.6?'orta':kp.k<=0.8?'önemli (iyi)':'neredeyse mükemmel';
+  h+=T('Uyum Ölçüsü (Cohen Kappa)',[['Ölçü','Değer','Asimptotik SH<sup>a</sup>','Yaklaşık <i>z</i><sup>b</sup>','<i>p</i>','%95 GA']],[[L('Kappa'),fz(kp.k,3),f(kp.ase,3),f(kp.z),fp(kp.p),`[${fz(ci[0],3)}, ${fz(ci[1],3)}]`],{cells:[L('Geçerli N'),kp.N,'','','',''],sub:1}],`ᵃ Sıfır hipotezi varsayılmadan. ᵇ Sıfır hipotezi altındaki standart hata kullanılmıştır. Gözlenen uyum %${f(100*kp.po,1)}, şansa bağlı beklenen uyum %${f(100*kp.pe,1)}. Landis ve Koch (1977): .00–.20 çok zayıf, .21–.40 zayıf, .41–.60 orta, .61–.80 önemli, .81–1.00 neredeyse mükemmel uyum.${U.length>rl.length||U.length>cl.length?' Bazı kategoriler yalnızca bir değerlendiricide bulunduğu için tabloya sıfır frekansla eklenmiştir.':''}`);
+  h+=REP(`İki değerlendirici arasındaki uyum ${lk} düzeydedir, κ = ${fz(kp.k)}, %95 GA [${fz(ci[0])}, ${fz(ci[1])}], ${pS(kp.p)}.`)}
+ if(o.v){const ph=is22?(O[0][0]*O[1][1]-O[0][1]*O[1][0])/Math.sqrt(R[0]*R[1]*C[0]*C[1]):NaN;h+=T('Simetrik Ölçüler',[['Ölçü','Değer','<i>p</i>']],[...(is22?[[L('Phi'),fz(ph,3),fp(p)]]:[]),[L('Cramér V'),fz(V,3),fp(p)],{cells:[L('Geçerli N'),N,''],sub:1}])}return h};
+RUN.t1=(b,o)=>{const mu=toNum(o.mu);if(!isFinite(mu))E('Test değeri sayı olmalı.');const ci=ciOf(o);const r1=[],r2=[];let rep='';b.v.forEach(i=>{const x=nums(i).filter(isFinite);if(x.length<2)E(`${vname(i)} için yeterli veri yok.`);const d=St.describe(x),t=(d.mean-mu)/d.se,df=d.n-1,p=St.pt2(t,df),tc=St.qt(1-ci/100,df)*d.se,dd=(d.mean-mu)/d.sd;
+ r1.push([L(vn(i)),d.n,f(d.mean),f(d.sd),f(d.se)]);r2.push([L(vn(i)),f(t),df,fp(p),f(d.mean-mu),f(d.mean-mu-tc),f(d.mean-mu+tc),f(dd)]);if(!rep)rep=`${vn(i)} ortalaması (Ort. = ${f(d.mean)}, <i>SS</i> = ${f(d.sd)}) test değerinden (${f(mu)}) ${sig(p)?'anlamlı düzeyde '+(d.mean>mu?'yüksektir':'düşüktür'):'anlamlı düzeyde farklı değildir'}, <i>t</i>(${df}) = ${f(t)}, ${pS(p)}, <i>d</i> = ${f(dd)}.`});
+ return T('Tek Örneklem İstatistikleri',[['Değişken','<i>n</i>','Ort.','<i>SS</i>','Ort. SH']],r1)+T(`Tek Örneklem T Testi Sonuçları (Test Değeri = ${f(mu)})`,[[{h:''},{h:''},{h:''},{h:''},{h:''},{h:`Farkın %${ci} GA`,cs:2,c:'c u'},{h:''}],['Değişken','<i>t</i>','<i>sd</i>','<i>p</i> (iki yönlü)','Ort. fark','Alt','Üst','Cohen <i>d</i>']],r2)+REP(rep)};
+RUN.tind=(b,o,st)=>{const gi=b.g[0],[g1,g2]=two(st,gi),ci=ciOf(o);const r1=[],r2=[];const reps=[];b.v.forEach(i=>{const[x,y]=grp(i,gi,g1,g2);if(x.length<2||y.length<2)E(`${vname(i)} için her grupta en az iki geçerli değer olmalı.`);const a=St.describe(x),c=St.describe(y);
+ r1.push([L(vn(i)),L(lab(gi,g1)),a.n,f(a.mean),f(a.sd),f(a.se)],{cells:[L(''),L(lab(gi,g2)),c.n,f(c.mean),f(c.sd),f(c.se)]});const lv=St.levene([x,y]);const diff=a.mean-c.mean;
+ const df1=a.n+c.n-2,sp=Math.sqrt(((a.n-1)*a.vari+(c.n-1)*c.vari)/df1),se1=sp*Math.sqrt(1/a.n+1/c.n),t1=diff/se1,p1=St.pt2(t1,df1),q1=St.qt(1-ci/100,df1)*se1;
+ const se2=Math.sqrt(a.vari/a.n+c.vari/c.n),df2=(a.vari/a.n+c.vari/c.n)**2/((a.vari/a.n)**2/(a.n-1)+(c.vari/c.n)**2/(c.n-1)),t2=diff/se2,p2=St.pt2(t2,df2),q2=St.qt(1-ci/100,df2)*se2;const d=diff/sp;
+ r2.push({cells:[L(vn(i)),L('Varyanslar eşit'),f(lv.F),fp(lv.p),f(t1),df1,fp(p1),f(diff),f(se1),f(diff-q1),f(diff+q1),f(d)],sub:r2.length>0},{cells:[L(''),L('Varyanslar eşit değil'),'','',f(t2),f(df2),fp(p2),f(diff),f(se2),f(diff-q2),f(diff+q2),'']});
+ const w=lv.p<0.05,t=w?t2:t1,df=w?df2:df1,p=w?p2:p1;reps.push(`${vn(i)} puanları bakımından ${lab(gi,g1)} (Ort. = ${f(a.mean)}, <i>SS</i> = ${f(a.sd)}) ve ${lab(gi,g2)} (Ort. = ${f(c.mean)}, <i>SS</i> = ${f(c.sd)}) grupları arasında ${sig(p)?'anlamlı bir fark bulunmuştur':'anlamlı bir fark bulunmamıştır'}, <i>t</i>(${fdf(df)}) = ${f(t)}, ${pS(p)}, <i>d</i> = ${f(d)}${sig(p)?` (${dWord(d)} etki)`:''}.${w?` Varyansların homojen olmadığı (Levene ${pS(lv.p)}) için Welch düzeltmeli sonuç raporlanmıştır.`:''}`)});
+ return T('Grup İstatistikleri',[['Değişken',vn(gi),'<i>n</i>','Ort.','<i>SS</i>','Ort. SH']],r1)+T('Bağımsız Örneklemler T Testi Sonuçları',[[{h:''},{h:''},{h:'Levene testi',cs:2,c:'c u'},{h:'Ortalamaların eşitliği için t testi',cs:7,c:'c u'},{h:''}],['Değişken','','<i>F</i>','<i>p</i>','<i>t</i>','<i>sd</i>','<i>p</i> (iki yönlü)','Ort. fark','Fark SH',`%${ci} GA alt`,`%${ci} GA üst`,'Cohen <i>d</i>']],r2,'Levene testi <i>p</i> < .05 ise “varyanslar eşit değil” satırı okunur. Cohen <i>d</i>: 0.20 küçük, 0.50 orta, 0.80 büyük etki.')+REP(reps.join(' '))};
+RUN.tpair=(b,o)=>{const ci=ciOf(o);const r1=[],r2=[],r3=[];let rep='';b.p.forEach(([i,j],k)=>{const x=nums(i),y=nums(j),a=[],c=[];x.forEach((v,r)=>{if(isFinite(v)&&isFinite(y[r])){a.push(v);c.push(y[r])}});if(a.length<3)E('Her çift için en az üç eksiksiz gözlem gerekir.');const da=St.describe(a),dc=St.describe(c),dif=a.map((v,r)=>v-c[r]),dd=St.describe(dif),t=dd.mean/dd.se,df=dd.n-1,p=St.pt2(t,df),q=St.qt(1-ci/100,df)*dd.se,cr=St.pearson(a,c),dz=dd.mean/dd.sd;
+ r1.push({cells:[L(`Çift ${k+1}`),L(vn(i)),da.n,f(da.mean),f(da.sd),f(da.se)],sub:k>0},[L(''),L(vn(j)),dc.n,f(dc.mean),f(dc.sd),f(dc.se)]);r3.push([L(`Çift ${k+1}`),L(`${vn(i)} – ${vn(j)}`),cr.n,fz(cr.r),fp(cr.p)]);r2.push([L(`${vn(i)} – ${vn(j)}`),f(dd.mean),f(dd.sd),f(dd.se),f(dd.mean-q),f(dd.mean+q),f(t),df,fp(p),f(dz)]);
+ if(!rep)rep=`Katılımcıların ${vn(i)} (Ort. = ${f(da.mean)}, <i>SS</i> = ${f(da.sd)}) ve ${vn(j)} (Ort. = ${f(dc.mean)}, <i>SS</i> = ${f(dc.sd)}) puanları arasında ${sig(p)?'anlamlı bir fark bulunmuştur':'anlamlı bir fark bulunmamıştır'}, <i>t</i>(${df}) = ${f(t)}, ${pS(p)}, <i>d</i> = ${f(dz)}${sig(p)?` (${dWord(dz)} etki)`:''}.`});
+ return T('Eşleştirilmiş Örneklem İstatistikleri',[['','Ölçüm','<i>n</i>','Ort.','<i>SS</i>','Ort. SH']],r1)+T('Eşleştirilmiş Örneklem Korelasyonları',[['','Çift','<i>n</i>','<i>r</i>','<i>p</i>']],r3)+T('Eşleştirilmiş Örneklemler T Testi Sonuçları',[[{h:''},{h:'Eşleştirilmiş farklar',cs:5,c:'c u'},{h:''},{h:''},{h:''},{h:''}],['Çift','Ort.','<i>SS</i>','Ort. SH',`%${ci} GA alt`,`%${ci} GA üst`,'<i>t</i>','<i>sd</i>','<i>p</i> (iki yönlü)','Cohen <i>d</i>']],r2,'Cohen <i>d</i>, farkların ortalamasının farkların standart sapmasına bölünmesiyle (<i>d<sub>z</sub></i>) hesaplanmıştır.')+REP(rep)};
+RUN.anova=(b,o)=>{const gi=b.g[0];let h='';const reps=[];b.v.forEach(i=>{const{lv,gs}=groupsAll(i,gi);if(gs.length<2)E(`${vname(i)} için en az iki grupta veri olmalı.`);if(gs.some(g=>g.length<2))E('Her grupta en az iki gözlem olmalı.');const A=St.anova(gs),ds=gs.map(St.describe),all=St.describe(gs.flat());
+ if(o.desc)h+=T(`${vn(i)} Puanlarının Gruplara Göre Betimsel İstatistikleri`,[[vn(gi),'<i>n</i>','Ort.','<i>SS</i>','SH','%95 GA alt','%95 GA üst','Min.','Maks.']],[...ds.map((d,j)=>{const q=St.qt(.05,d.n-1)*d.se;return[L(lab(gi,lv[j])),d.n,f(d.mean),f(d.sd),f(d.se),f(d.mean-q),f(d.mean+q),f(d.min),f(d.max)]}),{cells:[L('Toplam'),all.n,f(all.mean),f(all.sd),f(all.se),f(all.mean-St.qt(.05,all.n-1)*all.se),f(all.mean+St.qt(.05,all.n-1)*all.se),f(all.min),f(all.max)],sub:1}]);
+ const Lv=St.levene(gs);if(o.hom)h+=T('Varyansların Homojenliği Testi (Levene)',[['Değişken','Levene <i>F</i>','<i>sd1</i>','<i>sd2</i>','<i>p</i>']],[[L(vn(i)),f(Lv.F),Lv.dfb,Lv.dfw,fp(Lv.p)]],'Ortalamaya dayalı. <i>p</i> > .05 ise varyanslar homojendir.');
+ h+=T(`${vn(i)} Puanlarına İlişkin Tek Yönlü ANOVA Sonuçları`,[['Varyansın kaynağı','KT','<i>sd</i>','KO','<i>F</i>','<i>p</i>','η²']],[[L('Gruplar arası'),f(A.ssb),A.dfb,f(A.msb),f(A.F),fp(A.p),fz(A.eta)],[L('Gruplar içi'),f(A.ssw),A.dfw,f(A.msw),'','',''],[L('Toplam'),f(A.sst),A.dfb+A.dfw,'','','','']],'KT = kareler toplamı; KO = kareler ortalaması. η²: .01 küçük, .06 orta, .14 büyük etki.');
+ let Wl=null;if(o.welch||Lv.p<0.05){Wl=St.welchAnova(gs);h+=T('Ortalamaların Eşitliği İçin Sağlam Test',[['Test','İstatistik<sup>a</sup>','<i>sd1</i>','<i>sd2</i>','<i>p</i>']],[[L('Welch'),f(Wl.F),Wl.df1,f(Wl.df2),fp(Wl.p)]],'ᵃ Asimptotik olarak <i>F</i> dağılımlı.'+(!o.welch?' Levene testi anlamlı çıktığı için otomatik eklenmiştir.':''))}
+ const k=gs.length,pairs=[];for(let a=0;a<k;a++)for(let c=a+1;c<k;c++)pairs.push([a,c]);const ph=(name,fn)=>{const rows=[];pairs.forEach(([a,c])=>{const r=fn(a,c);rows.push({cells:[L(lab(gi,lv[a])),L(lab(gi,lv[c])),f(ds[a].mean-ds[c].mean)+(r.p<0.05?'*':''),f(r.se),fp(r.p),r.lo!=null?f(r.lo):'–',r.hi!=null?f(r.hi):'–'],sub:rows.length&&a!==pairs[pairs.indexOf(pairs.find(q=>q[0]===a))][0]})});h+=T(`Çoklu Karşılaştırmalar (${name}): ${vn(i)}`,[['(I) '+vn(gi),'(J) '+vn(gi),'Ort. fark (I−J)','SH','<i>p</i>','%95 GA alt','%95 GA üst']],rows,'* Ortalama farkı .05 düzeyinde anlamlıdır.')};
+ if(k>2||o.tukey||o.bonf||o.gh){if(o.tukey){const qc=St.qtukey(.95,k,A.dfw);ph('Tukey HSD',(a,c)=>{const se=Math.sqrt(A.msw*(1/gs[a].length+1/gs[c].length)/2),q=Math.abs(ds[a].mean-ds[c].mean)/se,d=ds[a].mean-ds[c].mean;return{se:se*Math.SQRT2,p:1-St.ptukey(q,k,A.dfw),lo:d-qc*se,hi:d+qc*se}})}
+  if(o.bonf){const m=pairs.length,tc=St.qt(.05/m,A.dfw);ph('Bonferroni',(a,c)=>{const se=Math.sqrt(A.msw*(1/gs[a].length+1/gs[c].length)),d=ds[a].mean-ds[c].mean;return{se,p:Math.min(1,St.pt2(d/se,A.dfw)*m),lo:d-tc*se,hi:d+tc*se}})}
+  if(o.gh)ph('Games-Howell',(a,c)=>{const va=ds[a].vari/ds[a].n,vc=ds[c].vari/ds[c].n,se=Math.sqrt(va+vc),df=(va+vc)**2/(va*va/(ds[a].n-1)+vc*vc/(ds[c].n-1)),d=ds[a].mean-ds[c].mean,q=Math.abs(d)/(se/Math.SQRT2);const qc=St.qtukey(.95,k,df)/Math.SQRT2;return{se,p:1-St.ptukey(q,k,df),lo:d-qc*se,hi:d+qc*se}})}
+ if(o.chart)h+=svgBars(`${vn(i)} ortalamaları`,lv.map(l=>labRaw(gi,l)),ds.map(d=>d.mean),'Ortalama');
+ const useW=Lv.p<0.05&&Wl;reps.push(`${vn(i)} puanlarının ${vn(gi)} değişkenine göre ${sig(useW?Wl.p:A.p)?'anlamlı düzeyde farklılaştığı':'anlamlı düzeyde farklılaşmadığı'} görülmüştür, ${useW?`Welch <i>F</i>(${Wl.df1}, ${f(Wl.df2)}) = ${f(Wl.F)}, ${pS(Wl.p)}`:`<i>F</i>(${A.dfb}, ${A.dfw}) = ${f(A.F)}, ${pS(A.p)}`}, η² = ${fz(A.eta)}${sig(A.p)?` (${etaWord(A.eta)} etki)`:''}.${sig(useW?Wl.p:A.p)&&k>2?` Farkın kaynağını belirlemek için ${useW?'Games-Howell':'Tukey'} testi sonuçlarına bakınız.`:''}`)});
+ return h+REP(reps.join(' '))};
+RUN.corr=(b,o)=>{if(b.v.length<2)E('En az iki değişken taşıyın.');if(!o.pear&&!o.spear)E('Pearson veya Spearman’dan en az birini işaretleyin.');const vs=b.v,k=vs.length,X=vs.map(nums);const one=o.tail==='1';let h='';
+ const pair=(a,c,fn)=>{const x=[],y=[];X[a].forEach((v,r)=>{if(isFinite(v)&&isFinite(X[c][r])){x.push(v);y.push(X[c][r])}});if(x.length<3)return{r:NaN,p:NaN,n:x.length};const z=fn(x,y);return{...z,p:one?z.p/2:z.p}};
+ const star=p=>o.flag?(p<0.01?'**':p<0.05?'*':''):'';const note=`${o.flag?'* <i>p</i> < .05, ** <i>p</i> < .01 ('+(one?'tek':'iki')+' yönlü).':''} Eksik veriler çift bazında dışlanmıştır.`;
+ [['pear','Pearson',St.pearson,'<i>r</i>'],['spear','Spearman',St.spearman,'<i>r<sub>s</sub></i>']].filter(m=>o[m[0]]).forEach(([_,nm,fn,sym])=>{const M=vs.map((_,a)=>vs.map((_,c)=>a===c?null:pair(a,c,fn)));const ms=o.ms&&nm==='Pearson';
+  h+=T(`Değişkenler Arası ${nm} Korelasyon Katsayıları`,[['Değişken',...(ms?['Ort.','<i>SS</i>']:[]),...vs.map((_,j)=>String(j+1))]],vs.map((vi,a)=>{const d=St.describe(X[a].filter(isFinite));return[L(`${a+1}. ${vn(vi)}`),...(ms?[f(d.mean),f(d.sd)]:[]),...vs.map((_,c)=>c<a?fz(M[a][c].r)+star(M[a][c].p):c===a?'—':'')]}),note);
+  const det=[];for(let a=0;a<k;a++)for(let c=a+1;c<k;c++){const z=M[a][c];det.push([L(`${vn(vs[a])} – ${vn(vs[c])}`),fz(z.r,3),fp(z.p),z.n])}h+=T(`${nm} Korelasyonlarının Ayrıntıları`,[['Değişken çifti',sym,'<i>p</i>','<i>n</i>']],det);
+  if(!h.includes('class="rep"')){const z=M[1][0];h+=REP(`${vn(vs[0])} ile ${vn(vs[1])} arasında ${sig(z.p)?`${z.r>0?'pozitif':'negatif'} yönde, ${rWord(z.r)} düzeyde ve anlamlı bir ilişki bulunmuştur`:'anlamlı bir ilişki bulunmamıştır'}, ${sym}(${z.n-2}) = ${fz(z.r)}, ${pS(z.p)}.`)}});return h};
+RUN.reg=(b,o)=>{const yi=b.y[0],xs=b.x;if(!xs.length)E('En az bir bağımsız değişken taşıyın.');if(xs.includes(yi))E('Bağımlı değişken bağımsızlar arasında olamaz.');const Y=nums(yi),XX=xs.map(nums);const y=[],X=[];Y.forEach((v,r)=>{if(isFinite(v)&&XX.every(c=>isFinite(c[r]))){y.push(v);X.push(XX.map(c=>c[r]))}});if(y.length<xs.length+3)E('Gözlem sayısı yetersiz.');
+ const R=St.ols(y,X,.95);let h='';if(o.desc)h+=T('Betimsel İstatistikler',[['Değişken','Ort.','<i>SS</i>','<i>n</i>']],[yi,...xs].map((i,j)=>{const v=j?X.map(r=>r[j-1]):y;return[L(vn(i)),f(St.mean(v)),f(St.sd(v)),v.length]}));
+ h+=T('Model Özeti',[['Model','<i>R</i>','<i>R</i>²','Düzeltilmiş <i>R</i>²','Tahminin SH',...(o.dw?['Durbin-Watson']:[])]],[[L('1'),fz(R.R,3),fz(R.R2,3),fz(R.adj,3),f(R.see),...(o.dw?[f(R.dw)]:[])]],`Yordayıcılar: (Sabit), ${xs.map(vn).join(', ')}. Bağımlı değişken: ${vn(yi)}.`);
+ h+=T('ANOVA',[['Model','KT','<i>sd</i>','KO','<i>F</i>','<i>p</i>']],[[L('Regresyon'),f(R.ssr),R.dfr,f(R.ssr/R.dfr),f(R.F),fp(R.pF)],[L('Artık'),f(R.sse),R.dfe,f(R.mse),'',''],[L('Toplam'),f(R.sst),R.dfr+R.dfe,'','','']]);
+ const nm=['(Sabit)',...xs.map(vn)];h+=T(`${vn(yi)} Değişkeninin Yordanmasına İlişkin Regresyon Katsayıları`,[['Değişken','<i>B</i>','SH','β','<i>t</i>','<i>p</i>',...(o.ci?['%95 GA alt','%95 GA üst']:[]),...(o.col?['Tolerans','VIF']:[])]],R.coef.map((c,j)=>[L(nm[j]),f(c.b),f(c.se),j?f(c.beta):'',f(c.t),fp(c.p),...(o.ci?[f(c.lo),f(c.hi)]:[]),...(o.col?(j?[f(1/R.vif[j],3),f(R.vif[j])]:['','']):[])]),o.col?'VIF > 10 (tolerans < .10) ciddi çoklu bağlantı sorununa işaret eder.':'');
+ const sg=R.coef.slice(1).map((c,j)=>[c,xs[j]]).filter(([c])=>c.p<0.05);h+=REP(`Kurulan regresyon modeli ${sig(R.pF)?'anlamlıdır':'anlamlı değildir'}, <i>F</i>(${R.dfr}, ${R.dfe}) = ${f(R.F)}, ${pS(R.pF)}. Bağımsız değişkenlerin ${vn(yi)} puanlarındaki varyansı açıklama oranı %${f(100*R.R2,1)} düzeyindedir (<i>R</i>² = ${fz(R.R2)}, düzeltilmiş <i>R</i>² = ${fz(R.adj)}). ${sg.length?sg.map(([c,i])=>`${vn(i)} anlamlı bir yordayıcıdır (β = ${f(c.beta)}, <i>t</i> = ${f(c.t)}, ${pS(c.p)})`).join('; ')+'.':'Hiçbir bağımsız değişken anlamlı bir yordayıcı değildir.'}`);return h};
+RUN.alpha=(b,o)=>{if(b.v.length<2)E('En az iki madde taşıyın.');const cols0=b.v.map(nums);const keep=D.rows.map((_,r)=>cols0.every(c=>isFinite(c[r])));const cols=cols0.map(c=>c.filter((_,r)=>keep[r]));const n=cols[0].length;if(n<3)E('Tüm maddeleri dolu en az üç katılımcı gerekir.');const C=St.cronbach(cols);
+ let h=T('Vaka İşleme Özeti',[['','<i>n</i>','%']],[[L('Geçerli'),n,f(100*n/D.rows.length,1)],[L('Dışlanan<sup>a</sup>'),D.rows.length-n,f(100*(D.rows.length-n)/D.rows.length,1)],{cells:[L('Toplam'),D.rows.length,f(100,1)],sub:1}],'ᵃ Liste bazında dışlama: herhangi bir maddesi boş olanlar.');
+ h+=T('Güvenirlik İstatistikleri',[['Cronbach α','Standartlaştırılmış maddelere dayalı α','Madde sayısı']],[[fz(C.alpha,3),fz(C.astd,3),C.k]]);
+ if(o.item)h+=T('Madde İstatistikleri',[['Madde','Ort.','<i>SS</i>','<i>n</i>']],b.v.map((i,j)=>[L(vn(i)),f(C.items[j].mean),f(C.items[j].sd),n]));
+ if(o.ic){const Rm=cols.map(a=>cols.map(c=>St.pearson(a,c).r));h+=T('Maddeler Arası Korelasyon Matrisi',[['Madde',...b.v.map(vname)]],b.v.map((i,a)=>[L(vname(i)),...b.v.map((_,c)=>a===c?'1':fz(Rm[a][c]))]),`Ortalama maddeler arası korelasyon = ${fz(C.rbar,3)}.`)}
+ if(o.del)h+=T('Madde-Toplam İstatistikleri',[['Madde','Madde silinirse ölçek ortalaması','Madde silinirse ölçek varyansı','Düzeltilmiş madde-toplam korelasyonu','Madde silinirse Cronbach α']],b.v.map((i,j)=>{const it=C.items[j];return[L(vn(i)),f(it.smd),f(it.svd),fz(it.ritc,3)+(it.ritc<0.3?'ᵃ':''),fz(it.ad,3)+(it.ad>C.alpha?'ᵇ':'')]}),'ᵃ Düzeltilmiş madde-toplam korelasyonu .30’un altında. ᵇ Bu madde çıkarılırsa α yükselir.');
+ if(o.scale)h+=T('Ölçek İstatistikleri',[['Ort.','Varyans','<i>SS</i>','Madde sayısı']],[[f(C.tmean),f(C.tvar),f(C.tsd),C.k]]);
+ if(o.icc){const I=St.icc(cols.map(c=>c).reduce((rows,c,j)=>{c.forEach((v,r)=>{(rows[r]=rows[r]||[])[j]=v});return rows},[]));const key=o.im==='one'?'one':o.it==='cons'?'cons':'abs';const R=I[key];const mn={mix:'İki yönlü karma',rand:'İki yönlü rastgele',one:'Tek yönlü rastgele'}[o.im];const tn=o.im==='one'?'':(o.it==='cons'?', tutarlılık':', mutlak uyum');
+  h+=T(`Sınıf İçi Korelasyon Katsayısı (${mn}${tn})`,[[{h:''},{h:''},{h:'%95 GA',cs:2,c:'c u'},{h:'Gerçek değer 0 olan <i>F</i> testi',cs:4,c:'c u'}],['','ICC','Alt','Üst','<i>F</i>','<i>sd1</i>','<i>sd2</i>','<i>p</i>']],[[L('Tek ölçüm'),fz(R.single.v,3),fz(R.single.lo,3),fz(R.single.hi,3),f(R.F,3),R.df1,R.df2,fp(R.p)],[L('Ortalama ölçüm'),fz(R.avg.v,3),fz(R.avg.lo,3),fz(R.avg.hi,3),f(R.F,3),R.df1,R.df2,fp(R.p)]],`${C.k} değerlendirici/ölçüm, ${n} denek. Tek bir değerlendiricinin ölçümü kullanılacaksa “tek ölçüm”, ölçümlerin ortalaması kullanılacaksa “ortalama ölçüm” satırı raporlanır. Koo ve Li (2016): < .50 zayıf, .50–.75 orta, .75–.90 iyi, > .90 mükemmel güvenirlik.`);
+  const w=R.single.v<0.5?'zayıf':R.single.v<0.75?'orta':R.single.v<0.9?'iyi':'mükemmel';h+=REP(`Ölçümler arasındaki uyum ${mn.toLocaleLowerCase('tr')} model${tn?' ve '+tn.slice(2)+' tanımı':''} ile hesaplanan sınıf içi korelasyon katsayısına göre ${w} düzeydedir, ICC = ${fz(R.single.v)}, %95 GA [${fz(R.single.lo)}, ${fz(R.single.hi)}] (tek ölçüm).`)}
+ const neg=C.items.map((it,j)=>[it,b.v[j]]).filter(([it])=>it.ritc<0);if(neg.length)h+=WARN(`${neg.map(([,i])=>vname(i)).join(', ')} maddesinin madde-toplam korelasyonu negatif. Bu madde ters ifadeli olabilir: Dönüştür › Ters Kodla ile çevirip analizi tekrarlayın.`);
+ const lvl=C.alpha>=0.9?'mükemmel':C.alpha>=0.8?'yüksek':C.alpha>=0.7?'kabul edilebilir':C.alpha>=0.6?'sınırda':'düşük';h+=REP(`${C.k} maddeden oluşan ölçeğin Cronbach alfa iç tutarlılık katsayısı α = ${fz(C.alpha)} olarak hesaplanmıştır; bu değer ${lvl} düzeyde güvenirliğe işaret etmektedir (<i>n</i> = ${n}).`);return h};
+RUN.ba=(b,o)=>{const ci=ciOf(o);let h='';const rows=[];let rep='';b.p.forEach(([i,j])=>{const x=nums(i),y=nums(j),a=[],c=[];x.forEach((v,r)=>{if(isFinite(v)&&isFinite(y[r])){a.push(v);c.push(y[r])}});if(a.length<3)E('Her çift için en az üç eksiksiz gözlem gerekir.');const B=St.blandAltman(a,c,ci/100);
+ rows.push([L(`${vn(i)} – ${vn(j)}`),B.n,f(B.bias),f(B.sd),`[${f(B.biasCI[0])}, ${f(B.biasCI[1])}]`,fp(B.pBias),`${f(B.lo)} [${f(B.loCI[0])}, ${f(B.loCI[1])}]`,`${f(B.hi)} [${f(B.hiCI[0])}, ${f(B.hiCI[1])}]`,f(B.mae),f(B.rmse),`${f(B.slope.b,3)} (${fp(B.slope.p)})`]);
+ if(o.plot)h+=svgBA(`${vn(i)} – ${vn(j)}`,B);
+ if(!rep)rep=`${vn(i)} ile ${vn(j)} ölçümleri arasındaki ortalama fark ${f(B.bias)} (%${ci} GA [${f(B.biasCI[0])}, ${f(B.biasCI[1])}]) olup ${sig(B.pBias)?'anlamlı bir sistematik farka (yanlılığa) işaret etmektedir':'anlamlı bir sistematik fark bulunmamıştır'} (${pS(B.pBias)}). %95 uyum sınırları ${f(B.lo)} ile ${f(B.hi)} arasındadır; ortalama mutlak hata (MAE) ${f(B.mae)} olarak hesaplanmıştır. ${sig(B.slope.p)?'Farkların ölçüm büyüklüğüyle değiştiği görülmektedir (orantısal yanlılık).':'Orantısal yanlılık bulunmamıştır.'} ${B.n} çiftten ${B.outside}’${B.outside===1?'i':'si'} uyum sınırlarının dışındadır.`.replace(/(\d+)’si/,'$1 tanesi').replace(/(\d+)’i/,'$1 tanesi')});
+ return T('Bland-Altman Uyum İstatistikleri',[['Çift (Yöntem 1 – Yöntem 2)','<i>n</i>','Ortalama fark (yanlılık)','<i>SS</i><sub>fark</sub>',`Yanlılık %${ci} GA`,'<i>p</i>',`Alt uyum sınırı [%${ci} GA]`,`Üst uyum sınırı [%${ci} GA]`,'MAE','RMSE','Orantısal yanlılık eğimi (<i>p</i>)']],rows,'Fark = Yöntem 1 − Yöntem 2. Uyum sınırları = ortalama fark ± 1.96 × <i>SS</i>. <i>p</i>, ortalama farkın sıfırdan farkını sınar (tek örneklem <i>t</i>). Orantısal yanlılık: farkların iki yöntemin ortalamasına göre regresyon eğimi. MAE = ortalama mutlak hata; RMSE = hataların karelerinin ortalamasının karekökü.')+h+REP(rep)};
+RUN.rm=(b,o)=>{if(b.w.length<2)E('En az iki ölçüm (denek içi değişken) taşıyın.');const gi=b.g[0];const fn=esc(String(o.fn||'zaman').trim()||'zaman');const X=b.w.map(nums),G=gi!=null?cats(gi):null;const Y=[],g=[];D.rows.forEach((_,r)=>{if(X.every(c=>isFinite(c[r]))&&(!G||G[r]!==null)){Y.push(X.map(c=>c[r]));g.push(G?G[r]:null)}});
+ if(Y.length<3)E('Tüm ölçümleri dolu en az üç katılımcı gerekir.');const R=St.rmAnova(Y,gi!=null?g:null);if(gi!=null&&R.G<2)E('Denekler arası faktörde en az iki grup olmalı.');if(gi!=null&&R.ng.some(c=>c<2))E('Her grupta en az iki katılımcı olmalı.');
+ const lvs=R.lv.map(l=>l==null?'Tümü':labRaw(gi,l)),k=b.w.length;let h='';const excl=D.rows.length-Y.length;
+ if(o.desc){const rows=[];b.w.forEach((wi,j)=>{R.lv.forEach((l,q)=>{const v=Y.filter((_,i)=>gi==null||g[i]===l).map(r=>r[j]);rows.push({cells:[L(q?'':vn(wi)),...(gi!=null?[L(esc(lvs[q]))]:[]),f(St.mean(v)),f(St.sd(v)),v.length],sub:q===0&&j>0})});if(gi!=null){const v=Y.map(r=>r[j]);rows.push([L(''),L('Toplam'),f(St.mean(v)),f(St.sd(v)),v.length])}});
+  h+=T('Betimsel İstatistikler',[['Ölçüm',...(gi!=null?[vn(gi)]:[]),'Ort.','<i>SS</i>','<i>n</i>']],rows,excl?`Herhangi bir ölçümü eksik olan ${excl} katılımcı analiz dışı bırakılmıştır.`:'')}
+ if(o.sph&&k>2&&R.mau)h+=T('Mauchly Küresellik Testi',[['Denek içi etki','Mauchly <i>W</i>','Yaklaşık χ²','<i>sd</i>','<i>p</i>','Greenhouse-Geisser ε','Huynh-Feldt ε']],[[L(fn),f(R.mau.W,3),f(R.mau.chi,3),R.mau.df,fp(R.mau.p),f(R.eps,3),f(Math.max(R.eps,R.hf),3)]],'<i>p</i> < .05 ise küresellik varsayımı karşılanmamıştır; bu durumda Greenhouse-Geisser satırı okunur.');
+ const useGG=k>2&&R.mau&&R.mau.p<0.05;const er=(e,lab)=>[L(lab),f(e.ss),fdf(+e.dfE.toFixed(3)),f(e.ss/e.dfE),f(e.F),fp(e.p),fz(e.pe)];const rows=[];
+ const blk=(nm,a,aGG)=>{rows.push({cells:er(a,nm+' · Küresellik varsayıldı').map((c,q)=>q===0?L(nm+' · Küresellik varsayıldı'):c),sub:rows.length>0});if(o.sph&&k>2)rows.push(er(aGG,nm+' · Greenhouse-Geisser'))};
+ blk(fn,R.time,R.timeGG);if(gi!=null)blk(`${fn} × ${vn(gi)}`,R.inter,R.interGG);rows.push({cells:[L(`Hata (${fn}) · Küresellik varsayıldı`),f(R.ssew),R.dfew,f(R.ssew/R.dfew),'','',''],sub:1});if(o.sph&&k>2)rows.push([L(`Hata (${fn}) · Greenhouse-Geisser`),f(R.ssew),f(R.dfew*R.eps),f(R.ssew/(R.dfew*R.eps)),'','','']);
+ h+=T('Denek İçi Etkilerin Testleri',[['Kaynak','KT','<i>sd</i>','KO','<i>F</i>','<i>p</i>','Kısmi η²']],rows,'Kısmi η²: .01 küçük, .06 orta, .14 büyük etki.');
+ if(gi!=null)h+=T('Denekler Arası Etkilerin Testleri',[['Kaynak','KT','<i>sd</i>','KO','<i>F</i>','<i>p</i>','Kısmi η²']],[[L(vn(gi)),f(R.group.ss),R.group.df,f(R.group.ms),f(R.group.F),fp(R.group.p),fz(R.group.pe)],[L('Hata'),f(R.sseb),R.dfeb,f(R.sseb/R.dfeb),'','','']]);
+ if(o.pw){const m=k*(k-1)/2,pr=[];for(let a=0;a<k;a++)for(let c=a+1;c<k;c++){const d=Y.map(r=>r[a]-r[c]),ds=St.describe(d),t=ds.mean/ds.se,p=Math.min(1,St.pt2(t,ds.n-1)*m),tc=St.qt(0.05/m,ds.n-1)*ds.se;pr.push([L(vn(b.w[a])),L(vn(b.w[c])),f(ds.mean)+(p<0.05?'*':''),f(ds.se),f(t),ds.n-1,fp(p),f(ds.mean-tc),f(ds.mean+tc)])}
+  h+=T(`Ölçümler Arası İkili Karşılaştırmalar (${fn})`,[['(I) Ölçüm','(J) Ölçüm','Ort. fark (I−J)','SH','<i>t</i>','<i>sd</i>','<i>p</i><sup>a</sup>','%95 GA alt<sup>a</sup>','%95 GA üst<sup>a</sup>']],pr,'ᵃ Bonferroni düzeltmesi. Tüm katılımcıların eşleştirilmiş farklarına dayanır. * .05 düzeyinde anlamlı.')}
+ if(o.se&&gi!=null){const sr=b.w.map((wi,j)=>{const gs=R.lv.map(l=>Y.filter((_,i)=>g[i]===l).map(r=>r[j]));const A=St.anova(gs);return[L(vn(wi)),f(A.F),A.dfb,A.dfw,fp(A.p),fp(Math.min(1,A.p*k)),fz(A.eta)]});h+=T(`Basit Etkiler: Her Ölçümde ${vn(gi)} Karşılaştırması`,[['Ölçüm','<i>F</i>','<i>sd1</i>','<i>sd2</i>','<i>p</i>','Bonferroni <i>p</i>','η²']],sr,'Her ölçüm zamanında gruplar tek yönlü ANOVA ile karşılaştırılmıştır (iki grupta <i>F</i> = <i>t</i>²). Bonferroni <i>p</i> = <i>p</i> × ölçüm sayısı.')}
+ if(o.plot)h+=svgLines(`Tahmini ortalamalar: ${vn(b.w[0])}${k>2?' …':''} – ${vn(b.w[k-1])}`,b.w.map(wi=>labRaw(wi,'')||D.vars[wi].label||D.vars[wi].name),R.cell.map((c,q)=>({n:lvs[q],v:c})),'Ortalama');
+ const e=useGG?R.interGG:R.inter,t=useGG?R.timeGG:R.time;const fs=x=>`<i>F</i>(${fdf(+x.dfE.toFixed(2))}, ${fdf(+x.dfeE.toFixed(2))}) = ${f(x.F)}, ${pS(x.p)}, kısmi η² = ${fz(x.pe)}`;
+ h+=REP(gi!=null?`${useGG?'Küresellik varsayımı karşılanmadığından Greenhouse-Geisser düzeltmesi uygulanmıştır. ':''}${vn(gi)} × ${fn} etkileşimi ${sig(e.p)?'anlamlıdır':'anlamlı değildir'}, ${fs(e)}; ${sig(e.p)?'yani ölçümler arasındaki değişim gruplar arasında farklıdır (tedavi etkisi bu etkileşimden yorumlanır).':'yani ölçümler arasındaki değişim gruplar arasında farklı değildir.'} ${fn.charAt(0).toLocaleUpperCase('tr')+fn.slice(1)} ana etkisi ${sig(t.p)?'anlamlıdır':'anlamlı değildir'}, ${fs(t)}. ${vn(gi)} ana etkisi ${sig(R.group.p)?'anlamlıdır':'anlamlı değildir'}, ${fs(R.group)}.`:`${useGG?'Küresellik varsayımı karşılanmadığından Greenhouse-Geisser düzeltmesi uygulanmıştır. ':''}Ölçümler arasında ${sig(t.p)?'anlamlı bir fark bulunmuştur':'anlamlı bir fark bulunmamıştır'}, ${fs(t)}.`);
+ return h};
+RUN.chigof=(b)=>{const i=b.v[0],c=cats(i).filter(x=>x!==null),lv=levels(i),N=c.length,k=lv.length;if(k<2)E('En az iki kategori gerekir.');const e=N/k;const O=lv.map(l=>c.filter(x=>x===l).length);const chi=St.sum(O.map(o=>(o-e)**2/e)),p=St.pchi(chi,k-1);
+ return T(`${vn(i)} Değişkeninin Gözlenen ve Beklenen Frekansları`,[['Kategori','Gözlenen <i>n</i>','Beklenen <i>n</i>','Artık']],[...lv.map((l,j)=>[L(lab(i,l)),O[j],f(e,1),f(O[j]-e,1)]),{cells:[L('Toplam'),N,'',''],sub:1}])+T('Ki-kare Uyum İyiliği Testi',[['Değişken','χ²','<i>sd</i>','<i>p</i>']],[[L(vn(i)),f(chi,3),k-1,fp(p)]],e<5?'Beklenen frekans 5’ten küçük; sonuç dikkatle yorumlanmalıdır.':`Tüm hücrelerde beklenen frekans ${f(e,1)}.`)+REP(`${vn(i)} kategorilerine düşen gözlem sayıları ${sig(p)?'eşit dağılmamaktadır':'eşit dağılımdan anlamlı düzeyde farklı değildir'}, χ²(${k-1}, <i>N</i> = ${N}) = ${f(chi)}, ${pS(p)}.`)};
+function mwu(x,y){const all=[...x,...y],{r,ties}=St.ranks(all),n1=x.length,n2=y.length,N=n1+n2;const R1=St.sum(r.slice(0,n1)),R2=St.sum(r.slice(n1));const U1=R1-n1*(n1+1)/2,U=Math.min(U1,n1*n2-U1);const W=U===U1?R1:R2;const s=Math.sqrt(n1*n2/12*((N+1)-ties/(N*(N-1))));const z=(U-n1*n2/2)/s;return{R1,R2,U,W,z,p:2*St.Phi(-Math.abs(z)),r:Math.abs(z)/Math.sqrt(N),mr1:R1/n1,mr2:R2/n2}}
+RUN.mw=(b,o,st)=>{if(!o.mwu)E('Mann-Whitney U testini işaretleyin.');const gi=b.g[0],[g1,g2]=two(st,gi);const r1=[],r2=[];let rep='';b.v.forEach(i=>{const[x,y]=grp(i,gi,g1,g2);if(!x.length||!y.length)E(`${vname(i)} için her iki grupta da veri olmalı.`);const t=mwu(x,y);
+ r1.push({cells:[L(vn(i)),L(lab(gi,g1)),x.length,f(St.median(x)),f(t.mr1),f(t.R1)],sub:r1.length>0},[L(''),L(lab(gi,g2)),y.length,f(St.median(y)),f(t.mr2),f(t.R2)]);r2.push([L(vn(i)),f(t.U),f(t.W),f(t.z),fp(t.p),fz(t.r)]);
+ if(!rep)rep=`Mann-Whitney U testi sonucunda ${vn(i)} puanları bakımından ${lab(gi,g1)} (Mdn = ${f(St.median(x))}, sıra ort. = ${f(t.mr1)}) ve ${lab(gi,g2)} (Mdn = ${f(St.median(y))}, sıra ort. = ${f(t.mr2)}) grupları arasında ${sig(t.p)?'anlamlı bir fark bulunmuştur':'anlamlı bir fark bulunmamıştır'}, <i>U</i> = ${f(t.U)}, <i>z</i> = ${f(t.z)}, ${pS(t.p)}, <i>r</i> = ${fz(t.r)}.`});
+ return T('Sıralar',[['Değişken',vn(gi),'<i>n</i>','Medyan','Sıra ortalaması','Sıra toplamı']],r1)+T('Mann-Whitney U Testi Sonuçları',[['Değişken','Mann-Whitney <i>U</i>','Wilcoxon <i>W</i>','<i>z</i>','<i>p</i> (iki yönlü)','<i>r</i>']],r2,'Normal yaklaşım, eşit sıralar için düzeltilmiştir. <i>r</i> = |<i>z</i>|/√<i>N</i> (.10 küçük, .30 orta, .50 büyük etki).')+REP(rep)};
+RUN.kw=(b,o)=>{if(!o.kwh)E('Kruskal-Wallis H testini işaretleyin.');const gi=b.g[0];let h='';const r2=[],r1=[];let rep='';b.v.forEach(i=>{const{lv,gs}=groupsAll(i,gi);if(gs.length<2)E('En az iki grup gerekir.');const all=gs.flat(),N=all.length,{r,ties}=St.ranks(all);let off=0;const R=gs.map(g=>{const s=St.sum(r.slice(off,off+g.length));off+=g.length;return s});
+ let H=12/(N*(N+1))*St.sum(R.map((s,j)=>s*s/gs[j].length))-3*(N+1);H/=1-ties/(N**3-N);const df=gs.length-1,p=St.pchi(H,df),eps=H/(N-1);
+ lv.forEach((l,j)=>r1.push({cells:[L(j?'':vn(i)),L(lab(gi,l)),gs[j].length,f(St.median(gs[j])),f(R[j]/gs[j].length)],sub:j===0&&r1.length>0}));r2.push([L(vn(i)),f(H,3),df,fp(p),fz(eps,3)]);
+ if(!rep)rep=`Kruskal-Wallis H testi sonucunda ${vn(i)} puanlarının ${vn(gi)} değişkenine göre ${sig(p)?'anlamlı düzeyde farklılaştığı':'anlamlı düzeyde farklılaşmadığı'} görülmüştür, <i>H</i>(${df}) = ${f(H)}, ${pS(p)}, ε² = ${fz(eps)}.`;
+ if(o.dunn&&gs.length>2){const m=gs.length*(gs.length-1)/2,rows=[];const s2=(N*(N+1)/12-ties/(12*(N-1)));for(let a=0;a<gs.length;a++)for(let c=a+1;c<gs.length;c++){const d=R[a]/gs[a].length-R[c]/gs[c].length,se=Math.sqrt(s2*(1/gs[a].length+1/gs[c].length)),z=d/se,pp=2*St.Phi(-Math.abs(z));rows.push([L(`${lab(gi,lv[a])} – ${lab(gi,lv[c])}`),f(d),f(se),f(z),fp(pp),fp(Math.min(1,pp*m))+(pp*m<0.05?'*':'')])}
+  h+=T(`İkili Karşılaştırmalar (Dunn): ${vn(i)}`,[['Grup çifti','Sıra ort. farkı','SH','<i>z</i>','<i>p</i>','Düzeltilmiş <i>p</i>']],rows,'Düzeltilmiş <i>p</i> değerleri Bonferroni yöntemiyle hesaplanmıştır. * .05 düzeyinde anlamlı.')}});
+ return T('Sıralar',[['Değişken',vn(gi),'<i>n</i>','Medyan','Sıra ortalaması']],r1)+T('Kruskal-Wallis H Testi Sonuçları',[['Değişken','<i>H</i> (ki-kare)','<i>sd</i>','<i>p</i>','ε²']],r2,'Eşit sıralar için düzeltilmiştir.')+h+REP(rep)};
+RUN.wil=(b,o)=>{if(!o.w)E('Wilcoxon testini işaretleyin.');const r1=[],r2=[];let rep='';b.p.forEach(([i,j],k)=>{const x=nums(i),y=nums(j);const d=[];x.forEach((v,r)=>{if(isFinite(v)&&isFinite(y[r]))d.push(y[r]-v)});const nz=d.filter(v=>v!==0),n=nz.length,ti=d.length-n;if(n<1)E('Farkların hepsi sıfır.');const{r,ties}=St.ranks(nz.map(Math.abs));let Wp=0,Wn=0,np=0,nn=0;nz.forEach((v,q)=>{if(v>0){Wp+=r[q];np++}else{Wn+=r[q];nn++}});
+ const mu=n*(n+1)/4,s=Math.sqrt(n*(n+1)*(2*n+1)/24-ties/48),z=(Math.min(Wp,Wn)-mu)/s,p=2*St.Phi(-Math.abs(z)),re=Math.abs(z)/Math.sqrt(d.length),lbl=`${vn(j)} – ${vn(i)}`;
+ r1.push({cells:[L(lbl),L('Negatif sıralar'),nn,f(nn?Wn/nn:NaN),f(Wn)],sub:k>0},[L(''),L('Pozitif sıralar'),np,f(np?Wp/np:NaN),f(Wp)],[L(''),L('Eşitlikler'),ti,'',''],[L(''),L('Toplam'),d.length,'','']);r2.push([L(lbl),f(z),fp(p),fz(re)]);
+ if(!rep)rep=`Wilcoxon işaretli sıralar testi sonucunda ${vn(i)} (Mdn = ${f(St.median(x.filter((v,q)=>isFinite(v)&&isFinite(y[q]))))}) ve ${vn(j)} (Mdn = ${f(St.median(y.filter((v,q)=>isFinite(v)&&isFinite(x[q]))))}) puanları arasında ${sig(p)?`${Wp>Wn?vn(j)+' lehine ':vn(i)+' lehine '}anlamlı bir fark bulunmuştur`:'anlamlı bir fark bulunmamıştır'}, <i>z</i> = ${f(z)}, ${pS(p)}, <i>r</i> = ${fz(re)}.`});
+ return T('Sıralar',[['Çift','','<i>n</i>','Sıra ortalaması','Sıra toplamı']],r1,'Negatif sıralar: ikinci ölçüm < birinci ölçüm; pozitif sıralar: ikinci ölçüm > birinci ölçüm.')+T('Wilcoxon İşaretli Sıralar Testi Sonuçları',[['Çift','<i>z</i>','<i>p</i> (iki yönlü)','<i>r</i>']],r2,'Daha küçük sıra toplamına dayalı; eşit sıralar için düzeltilmiştir.')+REP(rep)};
+RUN.compute=(b,o)=>{const nm=String(o.name||'').trim().replace(/\s+/g,'_');if(!nm)E('Hedef değişken adı yazın.');const X=b.v.map(nums);const vals=D.rows.map((_,r)=>{const v=X.map(c=>c[r]).filter(isFinite);if(!v.length||(o.all&&v.length<X.length))return '';const s=St.sum(v);return +(o.fn==='sum'?s:s/v.length).toFixed(6)});
+ let idx=D.vars.findIndex(v=>v.name===nm);if(idx<0){D.vars.push({name:nm,type:'num',measure:'scale',label:'',vl:{}});D.rows.forEach(r=>r.push(''));idx=D.vars.length-1}D.rows.forEach((r,k)=>r[idx]=vals[k]);renderGrid();
+ const v=vals.filter(x=>x!=='');const d=v.length>1?St.describe(v):null;return WARN(`<b>${esc(nm)}</b> = ${o.fn==='sum'?'SUM':'MEAN'}(${b.v.map(vname).join(', ')}) hesaplandı ve veri dosyasına eklendi. ${v.length} vakada değer oluştu${D.rows.length>v.length?`, ${D.rows.length-v.length} vaka eksik`:''}.`)+(d?T(`${esc(nm)} Değişkeninin Betimsel İstatistikleri`,[['<i>n</i>','Ort.','<i>SS</i>','Min.','Maks.']],[[d.n,f(d.mean),f(d.sd),f(d.min),f(d.max)]]):'')};
+RUN.reverse=(b,o)=>{const mn=toNum(o.min),mx=toNum(o.max);if(!isFinite(mn)||!isFinite(mx)||mn>=mx)E('En düşük ve en yüksek değerleri doğru girin (ör. 1 ve 5).');const done=[];b.v.forEach(i=>{const x=nums(i);const bad=x.filter(v=>isFinite(v)&&(v<mn||v>mx)).length;if(bad)E(`${vname(i)} değişkeninde ${f(mn,0)}–${f(mx,0)} aralığı dışında ${bad} değer var.`);let idx=i;
+ if(o.mode==='new'){const nm=D.vars[i].name+'_t';idx=D.vars.findIndex(v=>v.name===nm);if(idx<0){D.vars.push({...D.vars[i],vl:{...D.vars[i].vl},name:nm,label:D.vars[i].label?D.vars[i].label+' (ters kodlu)':''});D.rows.forEach(r=>r.push(''));idx=D.vars.length-1}}
+ D.rows.forEach((r,k)=>r[idx]=isFinite(x[k])?mn+mx-x[k]:'');done.push(`${vname(i)} → <b>${esc(D.vars[idx].name)}</b>`)});renderGrid();return WARN(`Ters kodlama tamamlandı (yeni değer = ${f(mn,0)} + ${f(mx,0)} − eski değer): ${done.join(', ')}.`)+T('Kodlama Eşlemesi',[['Eski değer',...Array.from({length:Math.min(11,mx-mn+1)},(_,j)=>f(mn+j,0))]],[[L('Yeni değer'),...Array.from({length:Math.min(11,mx-mn+1)},(_,j)=>f(mx-j,0))]])};
+RUN.hist=(b,o)=>{const x=nums(b.v[0]).filter(isFinite);if(x.length<3)E('En az üç değer gerekir.');return svgHist(vn(b.v[0]),x,o.curve)};
+RUN.bar=(b)=>{const i=b.v[0],c=cats(i).filter(x=>x!==null),lv=levels(i);if(lv.length>30)E('Çok fazla kategori var (30’dan fazla).');return svgBars(vn(i),lv.map(l=>labRaw(i,l)),lv.map(l=>c.filter(x=>x===l).length),'Frekans')};
+
+/* ---------- örnek veri ve açılış ---------- */
+function loadSample(){let s=20241;const r=()=>(s=s*16807%2147483647)/2147483647;const nz=()=>Math.sqrt(-2*Math.log(r()))*Math.cos(2*Math.PI*r());const cl=(v,a,b)=>Math.max(a,Math.min(b,v));const rows=[];
+ for(let i=0;i<60;i++){const g=i%2?'Kontrol':'Deney',c=r()<.55?1:2,sn=1+(i%3),yas=18+sn+Math.round(r()*2),on=Math.round(cl(58+9*nz(),30,95)),son=Math.round(cl(on*0.55+(g==='Deney'?36:29)+6*nz(),30,100)),L0=nz(),it=rev=>cl(Math.round(3+(rev?-1:1)*0.95*L0+0.75*nz()),1,5),ks=[it(),it(),it(),it(1),it()],bas=Math.round(cl(48+0.45*(son-65)+sn*3.2-2.2*L0+6*nz(),0,100));rows.push([i+1,g,c,sn+'. sınıf',yas,on,son,...ks,bas])}
+ rows[11][6]='';rows[37][12]='';const V=(name,type,measure,label,vl={})=>({name,type,measure,label,vl});
+ D={name:'ornek_veri (yapay)',vars:[V('no','num','scale','Katılımcı no'),V('grup','str','nominal','Grup'),V('cinsiyet','num','nominal','Cinsiyet',{1:'Kadın',2:'Erkek'}),V('sinif','str','ordinal','Sınıf düzeyi'),V('yas','num','scale','Yaş'),V('on_test','num','scale','Ön test'),V('son_test','num','scale','Son test'),...[1,2,3,4,5].map(k=>V('k'+k,'num','ordinal','Kaygı '+k+(k===4?' (ters)':''),{1:'Hiç katılmıyorum',2:'Katılmıyorum',3:'Kararsızım',4:'Katılıyorum',5:'Tamamen katılıyorum'})),V('basari','num','scale','Başarı')],rows};
+ Object.keys(DS).forEach(k=>delete DS[k]);setView('data')}
+loadSample();
+$('#out').innerHTML=EMPTY;
+for(const id of ['desc','tind']){const st=state(id);addBlock(id,RUN[id](st.b,st.o,st),steps(id,st),1)}
+setWin('data');
+}
+</script>
+</body></html>
