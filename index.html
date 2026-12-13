@@ -2886,7 +2886,7 @@ function duzHtml(){if(!DUZ.pkg){try{const W=JSON.parse(localStorage.getItem('dk-
   const row=o=>{const b=by.get(o.id);const ch=Object.keys(o.sonra).filter(k=>DUZ_AD[k]).map(k=>`<span class="duz-ch"><b>${DUZ_AD[k]}:</b> <s>${duzVal(k,b[k])}</s> → ${duzVal(k,o.sonra[k])}</span>`).join('');
     return `<label class="duz-row${o.tahmin?' duz-t':''}"><input type="checkbox" data-duzsel="${esc(o.id)}"${DUZ.sel.has(o.id)?' checked':''}><span><span class="duz-tt">${esc(b.title||'')}</span>${o.tahmin?' <span class="duz-tag">tahmin</span>':''}<span class="duz-chs">${ch}</span><span class="hint duz-why">${esc(o.neden||'')}</span></span></label>`};
   const kop=(P.kopyalar||[]).filter(g=>g.filter(x=>by.has(x.id)).length>1);
-  return `${geri}<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>${L.length} öneri</b>${yok?`<span class="hint">(${yok} öneri atlandı: kitap bu cihazda yok ya da zaten düzenlenmiş)</span>`:''}<button class="btn" type="button" data-duz="hepsi">Hepsini seç</button><button class="btn" type="button" data-duz="hic">Hiçbirini seçme</button><button class="btn" type="button" data-duz="tahmin">Tahminleri de seç</button></div>
+  return `${geri}<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>${L.length} öneri</b>${yok?`<span class="hint">(${yok} öneri atlandı: kitap bu cihazda yok ya da zaten düzenlenmiş)</span>`:''}<button class="btn primary" type="button" data-duz="hepsiuygula">✓ Hepsini uygula (${L.length})</button><button class="btn" type="button" data-duz="hepsi">Hepsini seç</button><button class="btn" type="button" data-duz="hic">Hiçbirini seçme</button><button class="btn" type="button" data-duz="tahmin">Tahminleri de seç</button></div>
   <div class="duz-list">${Object.keys(grp).sort((a,b)=>a.localeCompare(b,TR)).map(s=>`<details open><summary><b>${esc(s||'Rafsız')}</b> <small>${grp[s].length}</small></summary>${grp[s].map(row).join('')}</details>`).join('')}</div>
   ${kop.length?`<details><summary><b>Aynı kitabın kopyaları</b> <small>${kop.length}</small></summary><p class="hint" style="font-size:13px;margin:4px 0">Bunlar silinmedi. İstersen kitabı açıp fazla olanı kendin silebilirsin.</p>${kop.map(g=>`<div class="duz-row">${g.filter(x=>by.has(x.id)).map(x=>`<span class="duz-ch">${esc(x.title)} · ${esc(x.shelf||'rafsız')}${x.mb?` · ${x.mb} MB`:''}</span>`).join('')}</div>`).join('')}</details>`:''}
   <div class="row" style="gap:8px;position:sticky;bottom:0;background:var(--paper);padding:8px 0"><button class="btn primary" type="button" data-duz="uygula">✓ Seçilenleri uygula (${[...DUZ.sel].filter(i=>by.has(i)).length})</button><button class="btn" type="button" data-duz="kapat">Kapat</button></div>`}
@@ -2899,7 +2899,9 @@ async function duzApplyList(L,oto){const by=new Map(st.books.map(b=>[b.id,b]));c
   for(const o of L){const b=by.get(o.id);if(!duzFresh(o,b))continue;const u={};for(const k of Object.keys(o.sonra))if(DUZ_AD[k])u[k]=o.sonra[k]===null?null:o.sonra[k];
     if('series' in u||'seriesNo' in u){u.serLock=1;u.serPatch=0}if(u.lang)u.langManual=1;if(u.series==='')u.seriesNo=null;
     const once={};for(const k of Object.keys(u))once[k]=b[k]===undefined?null:b[k];if(u.shelf!==undefined&&b.shelf&&b.shelf!==u.shelf)emp.add(b.shelf);
+    if(typeof LOCAL!=='undefined'&&LOCAL.bulk){(undo.ops=undo.ops||[]).push({path:'books/'+b.id,data:u,merge:true});undo.items.push({id:b.id,once});n++;continue}
     try{await st.db.collection('books').doc(b.id).update(u);Object.assign(b,u);undo.items.push({id:b.id,once});n++}catch(e){}}
+  if(undo.ops){try{await LOCAL.bulk(undo.ops)}catch(e){}delete undo.ops}
   if(n){try{localStorage.setItem(DUZ.key,JSON.stringify(undo))}catch(e){}emp.forEach(t=>{try{turPrune(t)}catch(e){}});try{SER_C.clear()}catch(e){}try{render()}catch(e){}}
   return n}
 async function duzApply(){if(!st.db||!DUZ.pkg)return;const L=DUZ.pkg.oneriler.filter(o=>DUZ.sel.has(o.id));if(!L.length){duzDraw();return toast('Seçili öneri yok')}
@@ -2920,7 +2922,7 @@ async function duzUndo(){const u=duzUndoGet();if(!u||!st.db)return;const by=new 
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='duzFile'&&t.files[0]){duzOpen(t.files[0]);t.value=''}
   else if(t.dataset&&t.dataset.duzsel){t.checked?DUZ.sel.add(t.dataset.duzsel):DUZ.sel.delete(t.dataset.duzsel);const b=document.querySelector('[data-duz="uygula"]');if(b)b.textContent=`✓ Seçilenleri uygula (${DUZ.sel.size})`}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-duz]');if(!b)return;const a=b.dataset.duz,P=DUZ.pkg;
-  if(a==='hepsi'&&P){P.oneriler.forEach(o=>{if(!o.tahmin)DUZ.sel.add(o.id)});duzDraw()}else if(a==='tahmin'&&P){P.oneriler.forEach(o=>DUZ.sel.add(o.id));duzDraw()}
+  if(a==='hepsi'&&P){P.oneriler.forEach(o=>DUZ.sel.add(o.id));duzDraw()}else if(a==='hepsiuygula'&&P){P.oneriler.forEach(o=>DUZ.sel.add(o.id));b.disabled=true;b.textContent='Uygulanıyor…';duzApply()}else if(a==='tahmin'&&P){P.oneriler.forEach(o=>DUZ.sel.add(o.id));duzDraw()}
   else if(a==='hic'){DUZ.sel.clear();duzDraw()}else if(a==='kapat'){try{localStorage.removeItem('dk-duzen-bekleyen')}catch(e){}DUZ.pkg=null;DUZ.sel.clear();duzDraw()}
   else if(a==='uygula'){b.disabled=true;b.textContent='Uygulanıyor…';duzApply()}
   else if(a==='geri'){if(confirm('Son düzenlemeden önceki hâline dönülsün mü?')){b.disabled=true;b.textContent='Geri alınıyor…';duzUndo()}}});
@@ -6959,7 +6961,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v279';
+const DK_VER='v280';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
