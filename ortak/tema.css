@@ -313,3 +313,14 @@ html.app-mektup .toast { background: var(--pro-ink); color: var(--pro-surface); 
 :root[data-preset="sade"] .bk { border: 0 !important; border-radius: 3px !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 6px 16px -8px rgba(0, 0, 0, .35) !important; }
 :root[data-preset="sade"] .bk::before, :root[data-preset="sade"] .bk::after { display: none !important; }
 :root[data-preset="sade"] :is(.hn-one, .hn-card, .hs-card, .hk-card) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+/* Sade ana sayfa: bembeyaz zemin; öneriler kitaplık gibi (kapak + durum + 📌 sabitle) */
+:root[data-preset="sade"] :is(html, body, .wrap, #mainArea, .hk, .hk-sec) { background-color: var(--bg) !important; }
+:root[data-preset="sade"] .hk-hero { background: var(--bg) !important; border: 1px solid var(--line) !important; box-shadow: none !important; }
+:root[data-preset="sade"] .hk-row { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 14px; overflow: visible !important; }
+:root[data-preset="sade"] .hk-t { width: auto !important; display: grid; gap: 6px; }
+:root[data-preset="sade"] .hk-t .bk { width: 100% !important; height: auto !important; aspect-ratio: 2 / 3; }
+:root[data-preset="sade"] .hk-t .bk img { width: 100%; height: 100%; object-fit: cover; }
+:root[data-preset="sade"] .hk-t :is(.hk-tb, .hk-tt) { display: none !important; }
+:root[data-preset="sade"] .hk-t .bkab { display: flex; justify-content: space-between; align-items: center; min-height: 22px; }
+:root[data-preset="sade"] .hk-pin { font-size: 14px; filter: grayscale(1); opacity: .6; }
+:root[data-preset="sade"] .hk-pin:hover { filter: none; opacity: 1; }

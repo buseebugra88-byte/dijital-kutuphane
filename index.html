@@ -1881,7 +1881,7 @@ body:has(#reader:not([hidden])) #dkRefresh,body:has(#wroom:not([hidden])) #dkRef
 .dm-box .dm-list{margin:8px 0 12px;padding-left:20px;max-height:180px;overflow:auto}.dm-box .dm-q{display:grid;gap:8px}.dm-box #dmSure{padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--paper);color:var(--ink)}.dm-box .dm-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.dm-box .btn.danger:not([disabled]){background:#c4544a;color:#fff}.dm-box .btn[disabled]{opacity:.45}
 .lm-on #listArea .bk{cursor:pointer}
 </style>
-<link rel="stylesheet" href="ortak/tema.css?v=6">
+<link rel="stylesheet" href="ortak/tema.css?v=7">
 
 </head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -6724,7 +6724,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v268';
+const DK_VER='v269';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
@@ -8678,7 +8678,7 @@ function homeKindle(){document.body.classList.add('home-simple','home-kindle');
   const cur=now[0],more=now.slice(1,13);
   const toRead=reads.filter(b=>b.status==='okunacak'&&!(b.currentPage>0)&&b.shelf!=='İstek listem').sort(by('addedAt')).slice(0,14);
   const done=reads.filter(b=>b.status==='okundu').sort(by('finishedAt')).slice(0,12);
-  const tile=b=>{const G=bkProg(b);return `<div class="hk-t">${bookHtml(b)}${G.t&&b.status!=='okundu'&&(b.currentPage>0||G.p>0)?`<div class="hk-tb"><i style="width:${G.p}%"></i></div>`:''}<span class="hk-tt">${esc(b.title)}</span></div>`};
+  const tile=b=>{const G=bkProg(b);return `<div class="hk-t">${bookHtml(b)}${G.t&&b.status!=='okundu'&&(b.currentPage>0||G.p>0)?`<div class="hk-tb"><i style="width:${G.p}%"></i></div>`:''}<span class="hk-tt">${esc(b.title)}</span><div class="bkab"><span class="bkab-p">${b.status==='okundu'?'Bitti':(G.t&&(b.currentPage>0||G.p>0)?'%'+Math.max(1,Math.round(G.p)):'Yeni')}</span><button type="button" class="bkab-m hk-pin" data-pin="${b.id}" aria-label="${esc(b.title)}: Okuyorsun'a sabitle" title="Okuyorsun'a sabitle">📌</button></div></div>`};
   const row=(title,L,go)=>L.length?`<section class="hk-sec"><div class="hk-h"><h3>${title}</h3>${go?`<button class="hk-all" type="button" data-hk="${go}">Tümü</button>`:''}</div><div class="hk-row">${L.map(tile).join('')}</div></section>`:'';
   let hero='';if(cur){const G=bkProg(cur);hero=`<section class="hk-hero">${bookHtml(cur)}<div class="hk-hi"><span class="hk-k">Okuyorsun<button type="button" class="hs-pin${cur.pinned?' on':''}" data-pin="${cur.id}" title="${cur.pinned?'Sabitlemeyi kaldır':'Bu kitabı sabitle'}">📌 ${cur.pinned?'Sabit':'Sabitle'}</button></span><h2>${esc(cur.title)}</h2>${cur.author?`<span class="hk-a">${esc(cur.author)}</span>`:''}
     ${G.t?`<div class="hk-p"><div class="hk-bar"><i style="width:${G.p}%"></i></div><span>%${Math.round(G.p)} · ${esc(G.txt)}</span></div>`:''}${hasFile(cur)?`<div class="hk-btns"><button class="btn primary hk-go" type="button" data-read="${cur.id}">Devam et</button><button class="btn hk-oe" type="button" data-oe="${cur.id}" title="Kitaplar, Dosyalar ya da başka bir uygulamada aç">📤 Başka uygulamada</button>${dkHere(cur)?`<button class="btn hk-oe" type="button" data-sendall="${cur.id}" title="Drive’a gönder; iPad’de ve diğer cihazlarda da açılsın">☁️ iPad’de de aç</button>`:''}</div>`:''}</div></section>`}
