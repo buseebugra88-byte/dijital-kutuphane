@@ -231,24 +231,24 @@ details.tmore.tgrup > summary::before, details.tmore.tgrup[open] > summary::befo
   border-color: transparent !important; border-radius: var(--pro-r-lg); box-shadow: var(--pro-sh);
 }
 :root[data-preset="yumusak"] header.top { padding: 24px 28px; }
-:root[data-preset="yumusak"] :is(.btn, .chip, .iconbtn, .seg button, .viewtog button) { border-radius: 999px; }
+:root[data-preset="yumusak"] :is(.btn, .chip, .iconbtn, .seg button, .viewtog button) { border-radius: 12px; }
 :root[data-preset="yumusak"] .btn { font-weight: 500; border-color: transparent; background: var(--paper); box-shadow: 0 1px 2px rgba(30, 25, 20, .06); }
 :root[data-preset="yumusak"] .btn:hover { background: var(--accent-soft); }
 :root[data-preset="yumusak"] .btn.primary, :root[data-theme="dark"][data-preset="yumusak"] .btn.primary { background: var(--accent) !important; color: var(--paper) !important; border-color: var(--accent) !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"])[data-preset="yumusak"] .btn.primary { background: var(--accent) !important; color: var(--paper) !important; border-color: var(--accent) !important; } }
 :root[data-preset="yumusak"] :is(.viewtog, .seg) { border-color: transparent; box-shadow: 0 1px 2px rgba(30, 25, 20, .05); }
-:root[data-preset="yumusak"] .sn-item { border-radius: 999px; }
+:root[data-preset="yumusak"] .sn-item { border-radius: 12px; }
 :root[data-preset="yumusak"] .sn-item[aria-current="page"], :root[data-preset="yumusak"] .sn-item.on { background: var(--accent); color: var(--paper); }
-:root[data-preset="yumusak"] .qc-fab, :root[data-preset="yumusak"] .dk-ver, :root[data-preset="yumusak"] .gn-new { background: var(--accent); color: var(--paper); border-radius: 999px; }
+:root[data-preset="yumusak"] .qc-fab, :root[data-preset="yumusak"] .dk-ver, :root[data-preset="yumusak"] .gn-new { background: var(--accent); color: var(--paper); border-radius: 12px; }
 :root[data-preset="yumusak"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea):not(.wr-a4) { border-radius: 12px; }
 :root[data-preset="yumusak"] .sh-board { background: #d9d5ce; }
 :root[data-preset="yumusak"] .sh-in { background: linear-gradient(#f1efeb, #ebe8e3); }
 :root[data-preset="yumusak"] .app-ic.app-harf { background: #1d1d1f; box-shadow: inset 0 -3px 0 #e8893f; }
 /* Diğer uygulamalar: yuvarlak köşe ve hap düğme */
-html.app-pdf :is(.btn, button.btn) { border-radius: 999px; }
+html.app-pdf :is(.btn, button.btn) { border-radius: 12px; }
 html.app-pdf :is(.doc, .tool, .card, .panel) { border-color: transparent; border-radius: 18px; box-shadow: var(--pro-sh); }
-:is(html.app-veri, html.app-ogrenme) :is(.btn, button.btn, label.btn) { border-radius: 999px; }
-html.app-mektup .toast { background: var(--pro-ink); color: var(--pro-surface); border-radius: 999px; }
+:is(html.app-veri, html.app-ogrenme) :is(.btn, button.btn, label.btn) { border-radius: 12px; }
+html.app-mektup .toast { background: var(--pro-ink); color: var(--pro-surface); border-radius: 12px; }
 
 /* =====================================================================
    "Sade (kitaplık)" — varsayılan. Beyaz zemin, büyük serif başlık, düz
@@ -283,26 +283,26 @@ html.app-mektup .toast { background: var(--pro-ink); color: var(--pro-surface); 
 :root:is([data-preset="sade"],.dk-tel) .bkab-m:hover { background: var(--accent-soft); color: var(--ink); }
 /* sekmeler ve tür çipleri: sade metin */
 :root:is([data-preset="sade"],.dk-tel) #tabs { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; gap: 4px; }
-:root:is([data-preset="sade"],.dk-tel) #tabs .tab { font-family: inherit !important; font-size: 15px !important; background: transparent; border: 0; color: var(--muted); border-radius: 999px; padding: 7px 14px; }
+:root:is([data-preset="sade"],.dk-tel) #tabs .tab { font-family: inherit !important; font-size: 15px !important; background: transparent; border: 0; color: var(--muted); border-radius: 12px; padding: 7px 14px; }
 :root:is([data-preset="sade"],.dk-tel) #tabs .tab[aria-selected="true"] { background: var(--accent-soft) !important; color: var(--ink) !important; font-weight: 600; }
 :root:is([data-preset="sade"],.dk-tel) #shelfList .shelfbtn { background: transparent !important; border: 0 !important; color: var(--muted); }
 :root:is([data-preset="sade"],.dk-tel) #shelfList .shelfbtn[aria-pressed="true"] { color: var(--ink) !important; background: var(--accent-soft) !important; }
-:root:is([data-preset="sade"],.dk-tel) .btn { border-radius: 999px; box-shadow: none; }
+:root:is([data-preset="sade"],.dk-tel) .btn { border-radius: 12px; box-shadow: none; }
 :root:is([data-preset="sade"],.dk-tel) .btn.primary { background: var(--accent) !important; color: var(--bg) !important; border-color: var(--accent) !important; }
 /* yüzen cam alt çubuk (telefon) ve yan menü */
 @media (max-width: 899px) {
-  :root:is([data-preset="sade"],.dk-tel) nav.sidenav { background: var(--sade-glass) !important; -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px); border: 1px solid var(--sade-hair) !important; border-radius: 999px !important; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .25) !important; }
+  :root:is([data-preset="sade"],.dk-tel) nav.sidenav { background: var(--sade-glass) !important; -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px); border: 1px solid var(--sade-hair) !important; border-radius: 12px !important; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .25) !important; }
 }
-:root:is([data-preset="sade"],.dk-tel) .sn-item { border-radius: 999px; }
+:root:is([data-preset="sade"],.dk-tel) .sn-item { border-radius: 12px; }
 :root:is([data-preset="sade"],.dk-tel) .sn-item[aria-current="page"], :root:is([data-preset="sade"],.dk-tel) .sn-item.on { background: var(--accent-soft) !important; color: var(--ink) !important; font-weight: 600; }
 :root:is([data-preset="sade"],.dk-tel) .qc-fab { background: var(--accent) !important; color: var(--bg) !important; }
 /* okuyucu: yüzen yuvarlak düğmeler, sayfa sayacı ve küçük sayfa şeridi cam kutuda */
 :root:is([data-preset="sade"],.dk-tel) .reader .rbar { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 :root:is([data-preset="sade"],.dk-tel) .reader .rbar h2 { opacity: 0; pointer-events: none; }
 :root:is([data-preset="sade"],.dk-tel) .reader .rbar .iconbtn { width: 44px; height: 44px; border-radius: 50%; background: var(--sade-glass) !important; -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px); border: 1px solid var(--sade-hair) !important; box-shadow: 0 4px 14px -6px rgba(0, 0, 0, .25); color: var(--ink); }
-:root:is([data-preset="sade"],.dk-tel) .reader .rfoot { background: var(--sade-glass) !important; -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px); border: 1px solid var(--sade-hair) !important; border-radius: 999px !important; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .25); margin: 0 12px calc(env(safe-area-inset-bottom, 0px) + 10px); }
+:root:is([data-preset="sade"],.dk-tel) .reader .rfoot { background: var(--sade-glass) !important; -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px); border: 1px solid var(--sade-hair) !important; border-radius: 12px !important; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .25); margin: 0 12px calc(env(safe-area-inset-bottom, 0px) + 10px); }
 :root:is([data-preset="sade"],.dk-tel) .reader :is(#rPrev, #rNext) { border-radius: 50%; }
-:root:is([data-preset="sade"],.dk-tel) .reader #rPage { border-radius: 999px; text-align: center; }
+:root:is([data-preset="sade"],.dk-tel) .reader #rPage { border-radius: 12px; text-align: center; }
 :root:is([data-preset="sade"],.dk-tel) #listArea { width: 100% !important; max-width: none !important; justify-self: stretch !important; }
 :root:is([data-preset="sade"],.dk-tel) .shelves { width: 100% !important; grid-template-columns: minmax(0, 1fr) !important; }
 :root:is([data-preset="sade"],.dk-tel) .books .bkbox { width: 100% !important; display: block !important; }
@@ -342,9 +342,17 @@ html.app-mektup .toast { background: var(--pro-ink); color: var(--pro-surface); 
 :root.dk-tel body.sec-library #secTabs:empty { display: none; }
 
 /* v277: alttaki sayfa paneli şerit açıkken uzunlaşınca elips gibi görünmesin; üstteki yuvarlak düğmeler dar telefonda taşmasın */
-:root:is([data-preset="sade"],.dk-tel) .reader .rfoot { border-radius: 22px !important; }
+:root:is([data-preset="sade"],.dk-tel) .reader .rfoot { border-radius: 18px !important; }
 :root:is([data-preset="sade"],.dk-tel) .reader .rbar h2 { flex: 1 1 0 !important; min-width: 0 !important; overflow: hidden; }
 @media (max-width: 520px) {
   :root:is([data-preset="sade"],.dk-tel) .reader .rbar { gap: 6px !important; padding-left: 10px !important; padding-right: 10px !important; flex-wrap: nowrap !important; }
   :root:is([data-preset="sade"],.dk-tel) .reader .rbar .iconbtn { width: 38px !important; height: 38px !important; min-width: 38px; flex: none; font-size: 16px; }
+}
+/* v278: alt çubuk dar pencerede sıkışmasın, yazılar üst üste binmesin */
+@media (max-width: 899px) {
+  html body nav.sidenav .sn-item, :root[data-preset] body nav.sidenav.sidenav .sn-item { min-width: 78px !important; padding: 7px 0 5px !important; flex-direction: column !important; gap: 3px !important; font-size: 11px !important; }
+  html body nav.sidenav .sn-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-size: 11px; }
+}
+@media (max-width: 899px) {
+  html body nav.sidenav, :root[data-preset] body nav.sidenav.sidenav { width: min(480px, calc(100% - 20px)) !important; left: 0 !important; right: 0 !important; margin: 0 auto !important; flex-direction: row !important; transform: none !important; }
 }
