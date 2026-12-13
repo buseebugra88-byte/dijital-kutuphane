@@ -1881,7 +1881,7 @@ body:has(#reader:not([hidden])) #dkRefresh,body:has(#wroom:not([hidden])) #dkRef
 .dm-box .dm-list{margin:8px 0 12px;padding-left:20px;max-height:180px;overflow:auto}.dm-box .dm-q{display:grid;gap:8px}.dm-box #dmSure{padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--paper);color:var(--ink)}.dm-box .dm-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.dm-box .btn.danger:not([disabled]){background:#c4544a;color:#fff}.dm-box .btn[disabled]{opacity:.45}
 .lm-on #listArea .bk{cursor:pointer}
 </style>
-<link rel="stylesheet" href="ortak/tema.css?v=7">
+<link rel="stylesheet" href="ortak/tema.css?v=8">
 
 </head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -3176,7 +3176,7 @@ function mixHex(a,b,t){const ok=x=>/^#[0-9a-f]{6}$/i.test(x);if(!ok(a)||!ok(b)||
 function dkWideP(){return innerWidth>=768&&UI.presetWide?UI.presetWide:UI.preset}
 {let w0=innerWidth>=768;addEventListener('resize',()=>{const w=innerWidth>=768;if(w!==w0){w0=w;try{applyUI()}catch(e){}}})}
 function applyUI(){
-  const root=document.documentElement,body=document.body;body.classList.toggle('lite',UI.lite==='on');body.classList.toggle('ai-off',UI.ai!=='on');
+  const root=document.documentElement,body=document.body;root.classList.toggle('dk-tel',innerWidth<768);body.classList.toggle('lite',UI.lite==='on');body.classList.toggle('ai-off',UI.ai!=='on');
   if(UI.mode==='auto'){if(root.dataset.ktSet){root.removeAttribute('data-theme');delete root.dataset.ktSet}}else{root.setAttribute('data-theme',UI.mode);root.dataset.ktSet='1'}
   const pk=dkWideP(),pr=PRESETS[pk]||PRESETS.sage,set=isDark()?pr.dark:pr.light;
   TOK.forEach(t=>root.style.removeProperty('--'+t));root.style.removeProperty('--on-brass');try{document.documentElement.dataset.preset=pk||'sage'}catch(e){}
@@ -6724,7 +6724,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v269';
+const DK_VER='v270';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
@@ -6854,7 +6854,8 @@ async function dkDoUpdate(){if(window.__dkUpd)return;try{if(sessionStorage.getIt
   try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(x){}try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('kutuphane-')).map(k=>caches.delete(k)))}catch(x){}location.reload()}
 
 async function dkVerCheck(){if(typeof LOCAL==='undefined'||DK_VER.startsWith('__'))return;try{const r_=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r_.ok)return;const j_=await r_.json();const m=[0,j_&&j_.v];if(m&&m[1]!==DK_VER&&!$('dkVer')){window.__dkNewVer=m[1];let tried_='';try{tried_=sessionStorage.getItem('dk-upd-try')||''}catch(x){}const d=document.createElement('button');d.id='dkVer';d.type='button';d.className='dk-ver';d.textContent='✨ Yeni sürüm hazır — dokun, yenilensin';
-  d.onclick=async()=>{d.textContent='Yenileniyor…';try{if(typeof driveSync==='function'&&typeof GAUTH!=='undefined'&&GAUTH.signedIn())await Promise.race([driveSync(false),new Promise(r=>setTimeout(r,6000))])}catch(x){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(x){}try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('kutuphane-')).map(k=>caches.delete(k)))}catch(x){}location.reload()};document.body.appendChild(d)}}catch(e){}}
+  d.onclick=async()=>{d.textContent='Yenileniyor…';try{if(typeof driveSync==='function'&&typeof GAUTH!=='undefined'&&GAUTH.signedIn())await Promise.race([driveSync(false),new Promise(r=>setTimeout(r,6000))])}catch(x){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(x){}try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('kutuphane-')).map(k=>caches.delete(k)))}catch(x){}location.reload()};document.body.appendChild(d);
+  if(tried_!==m[1]&&performance.now()<25000&&(!$('reader')||$('reader').hidden)){try{sessionStorage.setItem('dk-upd-try',m[1])}catch(x){}d.click()}}}catch(e){}}
 (function(){let last='';try{last=localStorage.getItem('dk-last-ver')||'';localStorage.setItem('dk-last-ver',DK_VER)}catch(e){}
   if(!last||last===DK_VER||DK_VER.startsWith('__'))return;
   setTimeout(()=>{if($('dkVer'))return;const d=document.createElement('button');d.id='dkVerDone';d.type='button';d.className='dk-ver';d.textContent='✨ Yeni sürüm yüklendi — güncelsin';
