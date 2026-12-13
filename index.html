@@ -617,6 +617,23 @@ a.btn{text-decoration:none;color:inherit}
 .oda-kart img{width:72px;height:108px;object-fit:cover;border-radius:4px;flex:none}.oda-kart>div{display:grid;gap:3px;align-content:start;min-width:0}.oda-kart b{font-size:17px}.oda-kart i,.oda-kart span{font-size:13.5px;color:#d8c9a6}.oda-kb{display:flex;gap:8px;margin-top:6px}
 .oda-ipucu{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 66px);font-size:13px;color:#d8c9a6;text-shadow:0 1px 3px #000;transition:opacity .8s;white-space:nowrap}.oda-ipucu.git{opacity:0}
 .oda-yuk{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;background:#0d0906}
+.rgrid{position:absolute;inset:0;z-index:30;background:var(--bg);display:grid;grid-template-rows:auto 1fr}
+.rg-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px}
+.rg-b{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:18px;cursor:pointer}
+.rg-seg{display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--paper);border:1px solid var(--line)}
+.rg-seg button{border:0;background:none;color:var(--muted);width:48px;height:36px;border-radius:999px;font-size:18px;cursor:pointer}
+.rg-seg button[aria-selected="true"]{background:var(--accent-soft);color:var(--ink)}
+.rg-n{min-width:44px;text-align:right;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.rg-body{overflow:auto;padding:6px 14px calc(env(safe-area-inset-bottom,0px) + 24px);-webkit-overflow-scrolling:touch}
+.rg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(96px,28vw,150px),1fr));gap:18px 14px}
+.rg-p{position:relative;border:0;padding:0;background:none;cursor:pointer;text-align:left}
+.rg-c{display:block;aspect-ratio:2/3;background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 4px 12px -6px rgba(0,0,0,.3)}
+.rg-c canvas{display:block;width:100%;height:100%;object-fit:contain}
+.rg-p b{position:absolute;right:6px;bottom:6px;font-size:15px;font-weight:600;color:#111;background:rgba(255,255,255,.85);border-radius:6px;padding:0 5px;line-height:1.4}
+.rg-p.on .rg-c{box-shadow:0 0 0 3px var(--accent),0 4px 12px -6px rgba(0,0,0,.3)}
+.rg-toc{display:grid;gap:2px;max-width:680px;margin:0 auto}
+.rg-ti{display:flex;justify-content:space-between;gap:12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);padding:13px 14px;text-align:left;font:inherit;font-size:16px;cursor:pointer}
+.rg-ti small{color:var(--muted);font-variant-numeric:tabular-nums}.rg-empty{padding:24px;text-align:center}
 .duz-list{display:grid;gap:6px;max-height:60vh;overflow:auto;padding-right:4px}.duz-list summary{cursor:pointer;padding:4px 0}.duz-list summary small{color:var(--muted);font-family:var(--mono)}.duz-row{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;padding:6px 4px;border-bottom:1px solid var(--line);font-size:13.5px}.duz-row input{margin-top:3px}.duz-tt{font-weight:600}.duz-chs{display:flex;flex-wrap:wrap;gap:4px 10px;margin:2px 0}.duz-ch{font-size:12.5px}.duz-ch s{color:var(--muted)}.duz-why{display:block;font-size:12px}.duz-tag{font-size:11px;padding:1px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}.app-ic{width:40px;height:40px;border-radius:10px;display:block;box-shadow:0 2px 6px rgba(0,0,0,.18)}.sto{display:grid;gap:12px;min-width:0;overflow-x:hidden}.sto .btn{white-space:normal;max-width:100%;text-align:left}.sto-bar{height:12px;border-radius:999px;background:var(--bg);border:1px solid var(--line);overflow:hidden}.sto-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--brass))}.sto-list{display:grid;gap:6px;max-height:520px;overflow:auto}.sto-rm{display:grid;gap:6px;background:var(--bg);border:1px dashed var(--line);border-radius:14px;padding:12px}.sto-rm .hint{font-size:13px}.sto-row{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;background:var(--bg);border-radius:12px;padding:8px 12px;font-size:14px}.sto-row .btn{padding:4px 12px}@media (max-width:600px){.sto-row{grid-template-columns:1fr auto}}
 .bj-head{display:flex;align-items:center;justify-content:center;gap:12px}.bj-title{font-family:var(--display);font-size:clamp(24px,3.5vw,34px);font-weight:500;text-align:center;margin:0}
 .bj-goal{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-family:var(--display);font-size:17px}.bj-goal input{width:3.2em;text-align:center;border:0;border-bottom:1.5px dashed var(--accent);background:transparent;color:var(--ink);font:inherit;font-size:20px}
@@ -1864,7 +1881,7 @@ body:has(#reader:not([hidden])) #dkRefresh,body:has(#wroom:not([hidden])) #dkRef
 .dm-box .dm-list{margin:8px 0 12px;padding-left:20px;max-height:180px;overflow:auto}.dm-box .dm-q{display:grid;gap:8px}.dm-box #dmSure{padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--paper);color:var(--ink)}.dm-box .dm-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.dm-box .btn.danger:not([disabled]){background:#c4544a;color:#fff}.dm-box .btn[disabled]{opacity:.45}
 .lm-on #listArea .bk{cursor:pointer}
 </style>
-<link rel="stylesheet" href="ortak/tema.css?v=5">
+<link rel="stylesheet" href="ortak/tema.css?v=6">
 
 </head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2009,7 +2026,7 @@ body:has(#reader:not([hidden])) #dkRefresh,body:has(#wroom:not([hidden])) #dkRef
   </form>
 </div>
 <div class="reader" id="reader" hidden role="dialog" aria-label="PDF okuyucu">
-  <div class="rbar"><button class="iconbtn" id="rClose" type="button" aria-label="Okuyucuyu kapat">←</button><h2 id="rTitle"></h2>
+  <div class="rbar"><button class="iconbtn" id="rClose" type="button" aria-label="Okuyucuyu kapat">←</button><button class="iconbtn" id="rGridBtn" type="button" aria-label="Sayfalar" title="Bütün sayfalar">▦</button><h2 id="rTitle"></h2>
     <button class="iconbtn" id="rFocus" type="button" aria-label="Odak zamanlayıcısı" title="Odak zamanlayıcısı">⏱</button><button class="iconbtn" id="rTts" type="button" aria-label="Sesli okuma" title="Sesli okuma">🔊</button><button class="iconbtn" id="rQuote" type="button" aria-label="Alıntı kaydet" title="Alıntı kaydet">💬</button><button class="iconbtn" id="rCards" type="button" aria-label="Çalışma kartları" title="Çalışma kartları" hidden>🃏</button><button class="iconbtn" id="rSum" type="button" aria-label="Makaleyi özetle" title="Makaleyi Claude ile özetle" hidden>📝</button><button class="iconbtn" id="rPdfA" type="button" aria-label="PDF Atölyem'de aç" title="PDF Atölyem'de aç: metni düzenle, imzala, OCR, birleştir…" hidden>🛠</button><button class="iconbtn" id="rInkBtn" type="button" aria-label="Kalem araçları" title="Kalem araçları (Apple Pencil)" aria-expanded="false">✏️</button><button class="iconbtn" id="rAsk" type="button" aria-label="Claude'a sor" title="Bu sayfa hakkında Claude'a sor" hidden>✨</button><button class="iconbtn" id="rModeBtn" type="button" aria-label="Okuma ayarları" title="Okuma ayarları" aria-expanded="false">Aa</button><button class="iconbtn" id="rZoomOut" type="button" aria-label="Uzaklaştır">−</button><button class="iconbtn" id="rZoomIn" type="button" aria-label="Yakınlaştır">+</button></div>
   <div class="inkbar" id="ttsBar" hidden><button class="btn primary" type="button" id="ttsPlay">▶ Bu sayfayı oku</button><button class="btn" type="button" id="ttsStopB" hidden>■ Durdur</button>
     <label class="hint" style="font-size:12px">Hız <select id="ttsRate"><option value="0.8">0.8×</option><option value="0.95" selected>1×</option><option value="1.2">1.2×</option><option value="1.4">1.4×</option></select></label>
@@ -6707,7 +6724,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v267';
+const DK_VER='v268';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
@@ -10513,7 +10530,29 @@ function wlOff(){clearTimeout(WL.t);const s_=WL.s;WL.s=null;try{s_&&s_.release()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wlOn()});
 ['pointerdown','keydown','wheel'].forEach(ev=>document.addEventListener(ev,()=>{if($('reader')&&!$('reader').hidden)wlOn()},{passive:true,capture:true}));
 try{new MutationObserver(()=>{$('reader').hidden?wlOff():wlOn()}).observe($('reader'),{attributes:true,attributeFilter:['hidden']})}catch(e){}
-async function closeReader(){try{rthReset()}catch(e){}{const sb=document.getElementById('dkShareBar');if(sb)sb.remove()}try{rxSetMode(false);rxPopClose();ambStop();if(VN.rec)vnStop();RX.lastP=0;const e_=$('rEta');if(e_)e_.textContent=''}catch(e){}await saveMark();if(typeof ttsStop==='function')ttsStop();$('ttsBar').hidden=true;$('ttsBar').dataset.open='0';$('inkBar').hidden=true;INK.canvas=null;INK.key='';if(R.epub){Object.values(R.epub.urls).forEach(u=>URL.revokeObjectURL(u))}R.book=null;R.doc=null;R.epub=null;R.firstEpub=null;SCR.key='';SCR.io&&SCR.io.disconnect();$('rStage').classList.remove('scrollflow');$('reader').classList.remove('bars-off');$('reader').hidden=true;document.body.style.overflow='';$('rStage').innerHTML='';renderSection()}
+/* ▦ Sayfalar: kitabın bütün sayfaları küçük resim ızgarasında; dokununca o sayfaya gider. İçindekiler sekmesi PDF'in bölüm listesini gösterir. */
+const RG={tok:0,io:null,q:Promise.resolve()};
+function rgOpen(tab){if(!R.doc||R.epub)return;rgClose();const tok=++RG.tok,doc=R.doc,N=doc.numPages,cur=R.page;
+  const v=document.createElement('div');v.id='rGrid';v.className='rgrid';v.setAttribute('role','dialog');v.setAttribute('aria-label','Sayfalar');
+  v.innerHTML=`<div class="rg-top"><button type="button" class="rg-b" data-rg="kapat" aria-label="Kapat">✕</button><div class="rg-seg" role="tablist"><button type="button" role="tab" data-rg="sayfa" aria-selected="true" aria-label="Sayfalar">▦</button><button type="button" role="tab" data-rg="icerik" aria-selected="false" aria-label="İçindekiler">☰</button></div><span class="rg-n">${cur} / ${N}</span></div>
+    <div class="rg-body"><div class="rg-grid">${Array.from({length:N},(_,i)=>`<button type="button" class="rg-p${i+1===cur?' on':''}" data-rgp="${i+1}" aria-label="Sayfa ${i+1}"><span class="rg-c"></span><b>${i+1}</b></button>`).join('')}</div><div class="rg-toc" hidden></div></div>`;
+  $('reader').appendChild(v);
+  const draw=btn=>{RG.q=RG.q.then(async()=>{if(tok!==RG.tok||btn.dataset.done)return;btn.dataset.done=1;try{const n=+btn.dataset.rgp,pg=await doc.getPage(n),v1=pg.getViewport({scale:1}),w=btn.clientWidth||110,dpr=Math.min(2,devicePixelRatio||1),sc=(w*dpr)/v1.width,vp=pg.getViewport({scale:sc});
+      const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;if(tok!==RG.tok)return;const sp=btn.querySelector('.rg-c');sp.style.aspectRatio=v1.width+'/'+v1.height;sp.appendChild(c)}catch(e){}})};
+  RG.io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){draw(e.target);RG.io.unobserve(e.target)}}),{root:v.querySelector('.rg-body'),rootMargin:'400px 0px'});
+  v.querySelectorAll('.rg-p').forEach(b=>RG.io.observe(b));
+  requestAnimationFrame(()=>{const on=v.querySelector('.rg-p.on');if(on)on.scrollIntoView({block:'center'})});
+  if(tab==='icerik')rgTab('icerik')}
+function rgClose(){RG.tok++;if(RG.io){RG.io.disconnect();RG.io=null}const v=$('rGrid');if(v)v.remove()}
+async function rgTab(t){const v=$('rGrid');if(!v)return;v.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.rg===t)));
+  v.querySelector('.rg-grid').hidden=t!=='sayfa';const toc=v.querySelector('.rg-toc');toc.hidden=t!=='icerik';if(t!=='icerik'||toc.dataset.done)return;toc.dataset.done=1;toc.innerHTML='<p class="hint">Yükleniyor…</p>';
+  const items=[];try{const o=R.doc.getOutline?await R.doc.getOutline():null;const walk=async(L,d)=>{for(const it of L||[]){let p=0;try{let dest=it.dest;if(typeof dest==='string')dest=await R.doc.getDestination(dest);if(dest&&dest[0])p=(await R.doc.getPageIndex(dest[0]))+1}catch(e){}items.push({t:it.title||'',p,d});if(d<2)await walk(it.items,d+1)}};await walk(o,0)}catch(e){}
+  toc.innerHTML=items.length?items.map(x=>`<button type="button" class="rg-ti" style="padding-left:${14+x.d*18}px"${x.p?` data-rgp="${x.p}"`:''}><span>${esc(x.t)}</span><small>${x.p||''}</small></button>`).join(''):'<p class="hint rg-empty">Bu PDF\'te içindekiler listesi yok. Sayfalar sekmesinden gezebilirsin.</p>'}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#rGrid [data-rg], #rGrid [data-rgp], #rGridBtn');if(!t)return;
+  if(t.id==='rGridBtn')return rgOpen();const a=t.dataset.rg;if(a==='kapat')return rgClose();if(a==='sayfa'||a==='icerik')return rgTab(a);
+  if(t.dataset.rgp){const n=+t.dataset.rgp;rgClose();goPage(n)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('rGrid')){e.stopPropagation();rgClose()}},true);
+async function closeReader(){rgClose();try{rthReset()}catch(e){}{const sb=document.getElementById('dkShareBar');if(sb)sb.remove()}try{rxSetMode(false);rxPopClose();ambStop();if(VN.rec)vnStop();RX.lastP=0;const e_=$('rEta');if(e_)e_.textContent=''}catch(e){}await saveMark();if(typeof ttsStop==='function')ttsStop();$('ttsBar').hidden=true;$('ttsBar').dataset.open='0';$('inkBar').hidden=true;INK.canvas=null;INK.key='';if(R.epub){Object.values(R.epub.urls).forEach(u=>URL.revokeObjectURL(u))}R.book=null;R.doc=null;R.epub=null;R.firstEpub=null;SCR.key='';SCR.io&&SCR.io.disconnect();$('rStage').classList.remove('scrollflow');$('reader').classList.remove('bars-off');$('reader').hidden=true;document.body.style.overflow='';$('rStage').innerHTML='';renderSection()}
 $('rPrev').addEventListener('click',()=>{if(R.epub&&EPG.on)epTurn(-1);else goPage(R.page-1)});
 $('rNext').addEventListener('click',()=>{if(R.epub&&EPG.on)epTurn(1);else goPage(R.page+1)});
 $('rPage').addEventListener('change',e=>goPage(parseInt(e.target.value)||1));
