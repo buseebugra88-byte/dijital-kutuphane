@@ -6795,7 +6795,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v274';
+const DK_VER='v275';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
@@ -8758,15 +8758,7 @@ function homeKindle(){document.body.classList.add('home-simple','home-kindle');
   return `<div class="hk">
    <header class="hk-top"><div><small>${esc(trDate(t))}</small><h1>${greet}${name?', '+esc(name):''}</h1></div></header>
    ${hero}
-   ${(()=>{/* biten kitaplar hiç önerilmez; serinin devamı (bitirdiğin son kitaptan sonraki) öne alınır */
-    const fin=b=>b.status==='okundu'||!!b.finishedAt||(bkProg(b).t>0&&bkProg(b).p>=100);
-    const sTag=new Map();let sg=[];
-    try{seriesList().forEach(x=>{const last=Math.max(0,...x.books.filter(y=>fin(y.b)).map(y=>y.no||0));if(!x.books.some(y=>fin(y.b)))return;
-      const n=x.books.find(y=>!fin(y.b)&&(!last||!y.no||y.no>last));if(!n||(cur&&n.b.id===cur.id))return;
-      sTag.set(n.b.id,n.no?'Seri #'+n.no:'Serinin devamı');sg.push(n.b)})}catch(e){}
-    const dk=Math.floor(Date.now()/864e5),tr=toRead.filter(b=>!fin(b)).sort((a,b)=>((hashStr(a.id)+dk)%97)-((hashStr(b.id)+dk)%97));
-    const L=[...new Map([...sg,...tr].map(b=>[b.id,b])).values()].filter(b=>!fin(b)&&(!cur||b.id!==cur.id)).slice(0,innerWidth>=768?6:3);
-    return L.length?`<section class="hk-sec hk-sug"><div class="hk-h"><h3>Sıradaki için öneriler</h3></div><div class="hk-row">${L.map(b=>tile(b,sTag.get(b.id))).join('')}</div></section>`:''})()}
+   ${''/* öneriler bölümü kaldırıldı (v275) */}
    <div class="hk-foot"><button class="hk-lnk" type="button" data-lf="go" data-v="today">Takvim ve görevler</button><span>·</span><button class="hk-lnk" type="button" data-hs="rich">Ayrıntılı ana sayfa</button></div>
   </div>`}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-hk]');if(!a)return;const k=a.dataset.hk;goSec('library');setTimeout(()=>{if(k==='done'){const t=document.querySelector('#tabs [data-tab=done]');t&&t.click()}else{st.tab='all';st.status='okunacak';try{$('statusFilter').value='okunacak'}catch(x){}render()}},50)});
