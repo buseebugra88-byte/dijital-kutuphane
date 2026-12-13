@@ -1881,7 +1881,7 @@ body:has(#reader:not([hidden])) #dkRefresh,body:has(#wroom:not([hidden])) #dkRef
 .dm-box .dm-list{margin:8px 0 12px;padding-left:20px;max-height:180px;overflow:auto}.dm-box .dm-q{display:grid;gap:8px}.dm-box #dmSure{padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--paper);color:var(--ink)}.dm-box .dm-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.dm-box .btn.danger:not([disabled]){background:#c4544a;color:#fff}.dm-box .btn[disabled]{opacity:.45}
 .lm-on #listArea .bk{cursor:pointer}
 </style>
-<link rel="stylesheet" href="ortak/tema.css?v=8">
+<link rel="stylesheet" href="ortak/tema.css?v=9">
 
 </head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2781,6 +2781,25 @@ async function rvRecoverFile(file){let d;try{d=JSON.parse(await file.text())}cat
   for(const o of L){if(!o||!o.id||!rvHas(o))continue;const b=st.books.find(x=>x.id===o.id);if(!b)continue;const p=rvMergeIn(b,o);const ch=JSON.stringify({rv:b.rv||{},review:b.review||'',rating:b.rating||0})!==JSON.stringify({rv:p.rv,review:p.review!==undefined?p.review:(b.review||''),rating:p.rating!==undefined?p.rating:(b.rating||0)});if(!ch)continue;
     try{await st.db.collection('books').doc(b.id).update(p);Object.assign(b,p);rvBakPut(b);n++}catch(e){}}
   const m=$('rvRecMsg');const t=n?`${n} kitabın inceleme sayfası geri getirildi ✓`:'Bu yedekte şu ankinden fazla inceleme bilgisi bulunamadı.';if(m)m.textContent=t;toast(t);try{renderList()}catch(e){}}
+/* Telefon · Kitaplık üstü Apple Books sadeliğinde: büyük başlık + ≡ (filtreleri aç/kapat) + ••• (Yeni ekle, Ara, Düzen, Araçlar, Yenile, Drive). */
+function abTop(){const top=document.querySelector('#secHead .sh-top');if(!top)return;let a=document.getElementById('abActs');
+  if(!a){a=document.createElement('div');a.id='abActs';a.className='ab-acts';a.innerHTML='<button type="button" class="ab-rb" id="abFilt" aria-label="Filtreler ve arama" aria-pressed="false" title="Filtreler ve arama"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button><button type="button" class="ab-rb" id="abMore" aria-label="Diğer" aria-haspopup="true" title="Diğer">•••<i class="ab-dot" hidden></i></button>';top.appendChild(a)}
+  const rb=document.getElementById('reloadBtn'),dot=a.querySelector('.ab-dot');if(dot)dot.hidden=!(rb&&rb.classList.contains('sy-need'))}
+function abMenu(btn){const old=document.getElementById('abPop');if(old){old.remove();return}const p=document.createElement('div');p.id='abPop';p.className='ab-pop';p.setAttribute('role','menu');
+  const need=$('reloadBtn')&&$('reloadBtn').classList.contains('sy-need');
+  const it=[['add','＋','Yeni kitap ekle'],['ara','🔍','Her şeyde ara'],['duzen','▤','Düzen ve sıralama'],['arac','🧰','Araçlar'],['drive','☁️',need?'Drive\'a bağlan':'Drive ile eşitle'],['yenile','↻','Sayfayı yenile']];
+  p.innerHTML=it.map(([k,i,t])=>`<button type="button" role="menuitem" data-ab="${k}"><span>${i}</span>${t}${k==='drive'&&need?' <i class="ab-dot"></i>':''}</button>`).join('');document.body.appendChild(p);
+  const r=btn.getBoundingClientRect();p.style.top=(r.bottom+8)+'px';p.style.right=Math.max(8,innerWidth-r.right)+'px';
+  setTimeout(()=>document.addEventListener('pointerdown',function f(e){if(!p.contains(e.target)&&e.target!==btn){p.remove();document.removeEventListener('pointerdown',f)}}),0)}
+function abFiltSet(on){document.documentElement.classList.toggle('ab-filt',on);const b=$('abFilt');if(b)b.setAttribute('aria-pressed',String(on))}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#abFilt,#abMore,[data-ab]');if(!t)return;
+  if(t.id==='abFilt')return abFiltSet(!document.documentElement.classList.contains('ab-filt'));
+  if(t.id==='abMore')return abMenu(t);
+  const k=t.dataset.ab;const p=$('abPop');if(p)p.remove();const c=id=>{const el=$(id);if(el)el.click()};
+  if(k==='add')c('secAdd');else if(k==='ara')c('gsBtn');else if(k==='yenile')c('dkRefresh');else if(k==='drive')c('reloadBtn');
+  else if(k==='duzen'){abFiltSet(true);setTimeout(()=>c('toolsMore'),50)}
+  else if(k==='arac'){abFiltSet(true);setTimeout(()=>{const q=document.querySelector('#listArea .qb-tog');if(q)q.click()},50)}});
+setInterval(()=>{try{if(document.documentElement.classList.contains('dk-tel'))abTop()}catch(e){}},1500);
 /* 🏛 3D Oda: kitaplar türlerine göre dolaplara dizilmiş bir odada (oda/oda.js, Three.js) */
 let ODA=null;
 async function odaAc(){if(ODA)return;const v=document.createElement('div');v.id='odaVeil';v.setAttribute('role','dialog');v.setAttribute('aria-label','3D Oda');document.body.appendChild(v);document.documentElement.classList.add('oda-acik');
@@ -6724,7 +6743,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v270';
+const DK_VER='v271';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
