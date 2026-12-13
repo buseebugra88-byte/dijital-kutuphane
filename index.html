@@ -2935,7 +2935,9 @@ const RP_SKIP=new Set(['id','assetId','parts','fileName','fileSize','fileType','
 function rpState(){try{return JSON.parse(localStorage.getItem(RP.key)||'null')||{}}catch(e){return {}}}
 function rpSetState(p){try{localStorage.setItem(RP.key,JSON.stringify({...rpState(),...p}))}catch(e){}}
 function rpTombIds(){try{return new Set((LOCAL.tombs?LOCAL.tombs():[]).filter(p=>p.startsWith('books/')).map(p=>p.slice(6)))}catch(e){return new Set()}}
-function rpOldBooks(d){const cur=new Set(st.books.map(b=>b.id)),T=rpTombIds();return (d&&d.books||[]).filter(o=>o&&o.id&&o.title&&!o.deleted&&o.kind!=='roman'&&!cur.has(o.id)&&(T.size<20||T.has(o.id)))}
+/* v279: kaynak yalnızca yeniden yüklemeden ÖNCEKİ kütüphane olabilir (13 Aralık'tan önce; yeniden yüklenmiş kayıtlar sayılmaz) */
+const RP_BEFORE=()=>{try{return localStorage.getItem('dk-rp-before')||'2026-12-13T00:00:00Z'}catch(e){return '2026-12-13T00:00:00Z'}};
+function rpOldBooks(d){const cur=new Set(st.books.map(b=>b.id)),T=rpTombIds(),cut=RP_BEFORE();return (d&&d.books||[]).filter(o=>o&&o.id&&o.title&&!o.deleted&&o.kind!=='roman'&&!o.rpFrom&&!(o.addedAt&&o.addedAt>=cut)&&!cur.has(o.id))}
 function rpScore(d){return rpOldBooks(d).length}
 const rpTick=()=>new Promise(r=>setTimeout(r,0));
 /* LOCAL.bulk yoksa (eski sürüm) tek tek yaz */
@@ -2946,11 +2948,12 @@ async function rpFindSource(say){if(typeof GAUTH==='undefined'||!GAUTH.configure
   await GAUTH.token();let best=null;const T=rpTombIds();const need=Math.max(20,Math.round(T.size*.5));
   const take=(d,when,name)=>{const s=rpScore(d);if(s&&(!best||s>best.score*1.02||(s>=best.score*.98&&when>best.when)))best={d,score:s,when,name};return s};
   say('Haftalık yedekler kontrol ediliyor…');let L=[];try{L=await bkList()}catch(e){}
+  L=L.filter(f=>(f.createdTime||'')<RP_BEFORE());
   for(const f of L){try{say(`Yedek okunuyor: ${f.name.replace('Dijital Kütüphanem — ','')}`);take(await rpDl(GD+'/'+encodeURIComponent(f.id)+'?alt=media'),f.createdTime||'',f.name.replace('Dijital Kütüphanem — ',''))}catch(e){}}
   /* eşitleme dosyasının sürümleri: en iyi haftalık yedekten SONRAKİLER arasında, silinmeden hemen önceki sürüm (ikili arama) */
   try{let fid=dbkGet('id');if(!fid){const f=await driveBackupFind();fid=f&&f.id}
     if(fid){const j=await (await gfetch(GD+'/'+encodeURIComponent(fid)+'/revisions?pageSize=200&fields='+encodeURIComponent('revisions(id,modifiedTime,size)'))).json();
-      let R=(j.revisions||[]).sort((a,b)=>(a.modifiedTime||'').localeCompare(b.modifiedTime||''));if(best)R=R.filter(r=>r.modifiedTime>best.when);
+      let R=(j.revisions||[]).filter(r=>(r.modifiedTime||'')<RP_BEFORE()).sort((a,b)=>(a.modifiedTime||'').localeCompare(b.modifiedTime||''));if(best)R=R.filter(r=>r.modifiedTime>best.when);
       const memo=new Map();const good=async i=>{if(memo.has(i))return memo.get(i);let s=0;try{say(`Eşitleme dosyasının ${new Date(R[i].modifiedTime).toLocaleString('tr-TR')} sürümü okunuyor…`);const d=await rpDl(GD+'/'+encodeURIComponent(fid)+'/revisions/'+encodeURIComponent(R[i].id)+'?alt=media');s=take(d,R[i].modifiedTime,'eşitleme · '+new Date(R[i].modifiedTime).toLocaleString('tr-TR'))}catch(e){}const ok=s>=need;memo.set(i,ok);return ok};
       if(R.length){let lo=0,hi=R.length-1,ans=-1;let steps=0;
         if(best||await good(0)){while(lo<=hi&&steps<9){const mid=(lo+hi)>>1;steps++;if(await good(mid)){ans=mid;lo=mid+1}else hi=mid-1}}}}}catch(e){}
@@ -2980,7 +2983,7 @@ function rpPatch(b,o,S){const u={};for(const k of Object.keys(o)){if(RP_SKIP.has
   const same=b.fileSize&&o.fileSize&&b.fileSize===o.fileSize;const pgOk=!b.pages||!o.pages||Math.abs(b.pages-o.pages)<=5;
   if(o.currentPage>0&&pgOk&&(o.currentPage||0)>(b.currentPage||0))u.currentPage=o.currentPage;if(same){if(o.epPage)u.epPage=o.epPage;if(o.epubPos)u.epubPos=o.epubPos}
   if(o.coverId&&o.autoCover===false&&o.coverId!==b.coverId&&((typeof LOCAL!=='undefined'&&LOCAL.has(o.coverId))||(S.imgs||{})[o.coverId])){u.coverId=o.coverId;u.autoCover=false}
-  if(o.series)u.serLock=1;u.rpFrom=o.id;return u}
+  u.serLock=1;/* eski kütüphanedeki seri (ya da serisizlik) esas: otomatik seri tahmini bu kitaba dokunmaz */if(!o.series&&b.series){u.series='';u.seriesNo=0}u.rpFrom=o.id;return u}
 /* uygula: kitaplar + bağlı kayıtlar; undo kaydı */
 async function rpApply(S,list,say){const ops=[],undo=[],map=new Map(),langDone={},covers=[];
   for(const {b,o} of list){const u=rpPatch(b,o,S);map.set(o.id,b.id);const once={};Object.keys(u).forEach(k=>once[k]=b[k]===undefined?null:b[k]);undo.push({id:b.id,once});ops.push({path:'books/'+b.id,data:u,merge:true});if(u.lang!==undefined||o.lang)langDone[b.id]=1;if(u.coverId)covers.push(u.coverId)}
@@ -3041,11 +3044,25 @@ function rpBan(){let el=document.getElementById('rpBan');const s=rpState();const
 setInterval(()=>{try{rpBan()}catch(e){}},5000);
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-rpgo]');if(!t)return;const a=t.dataset.rpgo;
   if(a==='run'){const el=document.getElementById('rpBan');if(el)el.remove();rpRun()}
+  else if(a==='clean')rpCleanAsk();else if(a==='cleanyes'){if(!t.disabled)rpClean()}
+  else if(a==='folder'){msClose();try{$('bulkBtn').click();setTimeout(()=>{try{$('bulkDir').click()}catch(e){}},300)}catch(e){}}
   else if(a==='later'){rpSetState({no:1});const el=document.getElementById('rpBan');if(el)el.remove();toast('İstediğinde Ayarlar → Yedekle → ♻️ Kütüphaneni yeniden hazırla')}
   else if(a==='geri'){if(confirm('Geri getirilen eski düzen kaldırılsın mı? Kitaplar ve dosyalar silinmez.')){t.disabled=true;await rpUndo();msClose()}}
   else if(a==='tahmin'){const S=await rpLoadSrc();const L=[...document.querySelectorAll('[data-rpt]:checked')].map(c=>RP.tahmin[+c.dataset.rpt]).filter(Boolean);if(!S||!L.length)return toast('Önce doğru olanları işaretle');t.disabled=true;const r=await rpApply(S,L);try{render()}catch(e){}t.closest('details').remove();toast(`✓ ${r.books} kitap daha düzenlendi`)}});
 document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='rpFile'||!t.files[0])return;try{const d=JSON.parse(await t.files[0].text());if(!d||!Array.isArray(d.books))throw 0;msClose();rpRun(d)}catch(x){toast('Bu dosya bir Dijital Kütüphanem yedeği değil')}t.value=''});
-function rpCardHtml(){const s=rpState();return `<div class="lfc" id="rpCard" style="display:grid;gap:6px"><b>♻️ Kütüphaneni yeniden hazırla</b><span class="hint" style="font-size:13px">Kitaplarını silip yeniden yüklediysen: Drive'daki silinmeden önceki yedeğini kendim bulurum ve her kitabın rafını, serisini ve sırasını, dilini, durumunu, puanını, etiketlerini, incelemesini, kaldığın sayfayı ve özel kapağını yeni yüklediğin kitaba aktarırım. Alıntıların ve vurguların da yeniden bağlanır. Hiçbir kitap silinmez, hepsini geri alabilirsin.${s.auto?` <b>Açık:</b> yeni yüklediğin kitaplar da kendiliğinden düzenleniyor.`:''}</span><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-rpgo="run">♻️ Eski düzeni geri getir</button><label class="btn" for="rpFile">📄 Yedek dosyasından</label><input id="rpFile" type="file" accept=".json,application/json" hidden></div></div>`}
+/* v279: 🧹 Temiz kurulum — kitapların hepsi (romanlar hariç) dosyaları ve kapaklarıyla bu cihazdan silinir; sonra klasörden yeniden eklenir
+   ve ekleme biter bitmez eski düzen (seriler, diller, bitirdiklerin, raflar, kapaklar) silinmeden önceki yedekten kendiliğinden geri gelir. */
+async function rpClean(){if(!st.db||RP.busy)return;RP.busy=true;try{const L=st.books.filter(b=>b.kind!=='roman');const ops=[];let k=0;
+    rpBox(`<h3>🧹 Temizleniyor…</h3><p class="rp-say">${L.length} kitap kaldırılıyor</p>`);
+    for(const b of L){try{await st.db.collection('books').doc(b.id).delete()}catch(e){}if(st.assets){for(const id of [...bookAssetIds(b),b.coverId].filter(Boolean)){try{await st.assets.delete(id)}catch(e){}}}if(++k%25===0){rpBox(`<h3>🧹 Temizleniyor…</h3><p class="rp-say">${k} / ${L.length}</p>`);await rpTick()}}
+    try{await LOCAL.assets.delete('dk-rp-src')}catch(e){}RP.src=null;
+    ['dk-rp','dk-rp-geri','dk-serseen','dk-langscan3','dk-ocr-books','dk-cvfail'].forEach(x=>{try{localStorage.removeItem(x)}catch(e){}});try{indexedDB.deleteDatabase('dk-ocr')}catch(e){}
+    localStorage.setItem('dk-clean','1');st.books=st.books.filter(b=>b.kind==='roman');try{renderTabs();render()}catch(e){}
+    rpBox(`<h3>✅ Kütüphane temizlendi</h3><p>Şimdi kitap klasörünü seç. Ekleme bitince seriler, diller, bitirdiklerin, rafların ve kapakların <b>kendiliğinden</b> geri gelecek.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-rpgo="folder">📁 Kitap klasörünü seç</button></div>`)}
+  finally{RP.busy=false}}
+function rpCleanAsk(){const n=st.books.filter(b=>b.kind!=='roman').length;rpBox(`<h3>🧹 Temiz kurulum</h3><p>Bu cihazdaki <b>${n} kitap</b> dosyaları ve kapaklarıyla silinecek, sonra kitap klasöründen baştan eklenecek. Eski düzenin Drive'daki yedekten geri gelir. Romanların, alıntı defterin ve notların silinmez.</p><p class="hint">Önce Ayarlar → Yedekle → ⬇️ Tam yedek aldığından emin ol.</p><label class="hint" for="rpSure">Emin olmak için <b>SİL</b> yaz</label><input id="rpSure" autocomplete="off" placeholder="SİL"><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn" type="button" data-ms="close">Vazgeç</button><button class="btn" type="button" data-rpgo="cleanyes" disabled style="color:#fff;background:#b3261e;border-color:#b3261e">Evet, temizle</button></div>`);
+  const i=document.getElementById('rpSure'),y=document.querySelector('[data-rpgo="cleanyes"]');i.addEventListener('input',()=>{y.disabled=!['sil','sıl'].includes(trLow(i.value.trim()))});setTimeout(()=>i.focus(),50)}
+function rpCardHtml(){const s=rpState();return `<div class="lfc" id="rpCard" style="display:grid;gap:6px"><b>♻️ Kütüphaneni yeniden hazırla</b><span class="hint" style="font-size:13px">Kitaplarını silip yeniden yüklediysen: Drive'daki silinmeden önceki yedeğini kendim bulurum ve her kitabın rafını, serisini ve sırasını, dilini, durumunu, puanını, etiketlerini, incelemesini, kaldığın sayfayı ve özel kapağını yeni yüklediğin kitaba aktarırım. Alıntıların ve vurguların da yeniden bağlanır. Hiçbir kitap silinmez, hepsini geri alabilirsin.${s.auto?` <b>Açık:</b> yeni yüklediğin kitaplar da kendiliğinden düzenleniyor.`:''}</span><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-rpgo="run">♻️ Eski düzeni geri getir</button><label class="btn" for="rpFile">📄 Yedek dosyasından</label><input id="rpFile" type="file" accept=".json,application/json" hidden><button class="btn" type="button" data-rpgo="clean" style="color:#b3261e;border-color:#e6b4b0">🧹 Temiz kurulum</button></div></div>`}
 /* v277: kapağı bu cihaza hiç gelmemiş kitaplar: önce Drive'dan dene, olmazsa PDF'in kendisinden yeniden çizilsin */
 async function rpCoverFix(){if(typeof LOCAL==='undefined'||!st.ready)return;const L=st.books.filter(b=>b.coverId&&!LOCAL.has(b.coverId)&&b.assetId&&LOCAL.has(b.assetId)&&!b.plainCover);if(!L.length)return;
   try{const S=await rpLoadSrc();await dimgPull({books:L.map(b=>({coverId:b.coverId})),imgs:(S&&S.imgs)||{}})}catch(e){}
@@ -6942,7 +6959,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v278';
+const DK_VER='v279';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
@@ -10370,6 +10387,7 @@ async function bulkRun(){
     row();bulkRender();
   }
   B.running=false;bulkRender();
+  try{if(localStorage.getItem('dk-clean')==='1'&&B.items.some(x=>x.state==='ok')){localStorage.removeItem('dk-clean');$('bulkVeil').hidden=true;setTimeout(()=>{try{window.__dkRp.run()}catch(e){}},800)}}catch(e){}
   const ok=B.items.filter(x=>x.state==='ok').length;if(ok)toast(ok+' kitap rafa eklendi');
   const uu=await bulkUsage();if(uu)$('bulkUsage').textContent=`Kullanılan alan: ${(uu.bytes/1073741824).toFixed(2)} / ${(uu.maxBytes/1073741824).toFixed(0)} GB`;
 }
