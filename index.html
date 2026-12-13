@@ -1882,6 +1882,14 @@ body:has(#reader:not([hidden])) #dkRefresh,body:has(#wroom:not([hidden])) #dkRef
 .lm-on #listArea .bk{cursor:pointer}
 </style>
 <link rel="stylesheet" href="ortak/tema.css?v=9">
+<style id="rpCss">
+#rpBan{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:translateX(-50%);z-index:70;width:min(560px,calc(100vw - 24px));background:var(--paper,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:16px;box-shadow:0 10px 32px rgba(0,0,0,.18);padding:14px 16px;display:grid;gap:6px;font-size:14px}
+#rpBan span{opacity:.8;line-height:1.4}#rpBan div{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+html.oda-acik #rpBan,body.dm-on #rpBan{display:none}
+.rp-box{max-width:620px;width:min(620px,calc(100vw - 24px));max-height:86vh;overflow:auto}
+.rp-sum{margin:6px 0 10px;padding-left:4px;list-style:none;display:grid;gap:6px;line-height:1.45}
+.rp-t{display:grid;gap:4px;max-height:40vh;overflow:auto;margin:6px 0}.rp-say{font-size:15px}
+</style>
 <style id="abMacCss">
 /* 🖥 Bilgisayar · Apple Books (Mac) sadeliği — yalnızca "Sade (kitaplık)" teması ve geniş ekranda */
 :root[data-preset="sade"]:not(.dk-tel){--ab-side:#f5f5f7;--ab-sel:rgba(0,0,0,.075);--ab-ic:#ff9500}
@@ -2225,7 +2233,14 @@ const LOCAL=(()=>{
   const fetchAsset=async id=>{const v=await tx('blobs','readonly',s=>s.get(id));if(!v)return new Response('',{status:404});return new Response(v.blob,{status:200,headers:{'content-type':v.type}})};
   const init=async()=>{idb=await open();(await getAll('docs')).forEach(([k,v])=>{mem[k]=v});
     for(const [k,v] of await getAll('blobs')){BL.add(k);if(/^image\//.test(v.type))AURLc[k]=URL.createObjectURL(v.blob)}};
-  return {init,db,assets,fetchAsset,AURL:AURLc,has:id=>!!id&&BL.has(id),tombs,tombAdd,docs:()=>mem};
+  /* ♻️ v276: çok kaydı tek IndexedDB işlemiyle yaz, dinleyicilere koleksiyon başına bir kez haber ver (800+ kitapta donmasın) */
+  const bulk=async ops=>{const vals=[];for(const o of ops){const p=o.path,old=mem[p];if(o.merge&&old===undefined)continue;const d=JSON.parse(JSON.stringify(o.data));let v=o.merge?{...old,...d}:d;if(o.merge)Object.keys(d).forEach(k=>{if(d[k]===null&&(k==='rpFrom'))delete v[k]});vals.push([p,v,old])}
+    if(!vals.length)return 0;for(let i=0;i<vals.length;i+=300){const part=vals.slice(i,i+300);await tx('docs','readwrite',s=>{part.forEach(([p,v])=>s.put(v,p))})}
+    const cols=new Set();let D=null;if(!window.__dkPulling){try{D=JSON.parse(localStorage.getItem('dk-dirty')||'{}')}catch(e){D={}}}const t=Date.now();
+    for(const [p,v,old] of vals){mem[p]=v;cols.add(p.split('/')[0]);if(D){const e=D[p]||(D[p]={});const ch=old===undefined?['*']:[...new Set([...Object.keys(old),...Object.keys(v)])].filter(k=>JSON.stringify(old[k])!==JSON.stringify(v[k]));ch.forEach(k=>e[k]=t)}}
+    if(D){try{localStorage.setItem('dk-dirty',JSON.stringify(D))}catch(e){}}
+    try{window.dispatchEvent(new CustomEvent('dk-change',{detail:'bulk'}))}catch(e){}cols.forEach(col=>(listeners[col]||[]).forEach(f=>f(colSnap(col))));return vals.length};
+  return {init,db,assets,fetchAsset,AURL:AURLc,has:id=>!!id&&BL.has(id),tombs,tombAdd,docs:()=>mem,bulk};
 })();
 
 /* Google ile giriş + Drive (uygulama / web sürümü) */
@@ -2907,6 +2922,128 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   else if(a==='hic'){DUZ.sel.clear();duzDraw()}else if(a==='kapat'){try{localStorage.removeItem('dk-duzen-bekleyen')}catch(e){}DUZ.pkg=null;DUZ.sel.clear();duzDraw()}
   else if(a==='uygula'){b.disabled=true;b.textContent='Uygulanıyor…';duzApply()}
   else if(a==='geri'){if(confirm('Son düzenlemeden önceki hâline dönülsün mü?')){b.disabled=true;b.textContent='Geri alınıyor…';duzUndo()}}});
+/* ---------- ♻️ v276: Kütüphaneni yeniden hazırla ----------
+   Kitapları silip yeniden yükleyince eski düzen (raf, seri ve sırası, dil, durum, puan, etiketler, inceleme, kaldığın yer,
+   başlık/yazar düzeltmelerin, özel kapaklar) Drive'daki en son "silinmeden önceki" yedekten bulunur ve yeni kayıtlara aktarılır.
+   Eşleştirme: aynı dosya (boyut/ad) → aynı ad+yazar → aynı ad; emin olunmayanlar "tahmin" olarak sana sorulur.
+   Alıntılar, vurgular, tahminler ve kitap karakterleri yeni kayıtlara bağlanır. Tek IndexedDB işlemiyle yazılır (800+ kitapta donmaz).
+   Bir kez çalıştırınca, sonra eklediğin kitaplar da kendiliğinden düzenlenir. Hiçbir kitap ve dosya silinmez; geri alınabilir. */
+const RP={busy:false,src:null,key:'dk-rp',undoKey:'dk-rp-geri'};
+const RP_SKIP=new Set(['id','assetId','parts','fileName','fileSize','fileType','source','driveId','driveUrl','driveParts','squeezed','noSqueeze','fileRemoved','deleted','coverId','autoCover','pages','currentPage','epPage','epubPos','rpFrom','updatedAt','kind']);
+function rpState(){try{return JSON.parse(localStorage.getItem(RP.key)||'null')||{}}catch(e){return {}}}
+function rpSetState(p){try{localStorage.setItem(RP.key,JSON.stringify({...rpState(),...p}))}catch(e){}}
+function rpTombIds(){try{return new Set((LOCAL.tombs?LOCAL.tombs():[]).filter(p=>p.startsWith('books/')).map(p=>p.slice(6)))}catch(e){return new Set()}}
+function rpOldBooks(d){const cur=new Set(st.books.map(b=>b.id)),T=rpTombIds();return (d&&d.books||[]).filter(o=>o&&o.id&&o.title&&!o.deleted&&o.kind!=='roman'&&!cur.has(o.id)&&(T.size<20||T.has(o.id)))}
+function rpScore(d){return rpOldBooks(d).length}
+const rpTick=()=>new Promise(r=>setTimeout(r,0));
+/* LOCAL.bulk yoksa (eski sürüm) tek tek yaz */
+async function rpWrite(ops){if(typeof LOCAL!=='undefined'&&LOCAL.bulk)return LOCAL.bulk(ops);let n=0;for(const o of ops){try{const [c,id]=o.path.split('/');if(o.merge)await st.db.collection(c).doc(id).update(o.data);else await st.db.collection(c).doc(id).set(o.data);n++}catch(e){}if(n%25===0)await rpTick()}return n}
+async function rpDl(url){const r=await gfetch(url);return JSON.parse(await r.text())}
+/* Drive'da silinmeden önceki en yeni yedeği bul: haftalık kopyalar + eşitleme dosyasının eski sürümleri */
+async function rpFindSource(say){if(typeof GAUTH==='undefined'||!GAUTH.configured()) throw {ui:'Drive bağlantısı bu sürümde yok; aşağıdan yedek dosyası seç.'};
+  await GAUTH.token();let best=null;const T=rpTombIds();const need=Math.max(20,Math.round(T.size*.5));
+  const take=(d,when,name)=>{const s=rpScore(d);if(s&&(!best||s>best.score*1.02||(s>=best.score*.98&&when>best.when)))best={d,score:s,when,name};return s};
+  say('Haftalık yedekler kontrol ediliyor…');let L=[];try{L=await bkList()}catch(e){}
+  for(const f of L){try{say(`Yedek okunuyor: ${f.name.replace('Dijital Kütüphanem — ','')}`);take(await rpDl(GD+'/'+encodeURIComponent(f.id)+'?alt=media'),f.createdTime||'',f.name.replace('Dijital Kütüphanem — ',''))}catch(e){}}
+  /* eşitleme dosyasının sürümleri: en iyi haftalık yedekten SONRAKİLER arasında, silinmeden hemen önceki sürüm (ikili arama) */
+  try{let fid=dbkGet('id');if(!fid){const f=await driveBackupFind();fid=f&&f.id}
+    if(fid){const j=await (await gfetch(GD+'/'+encodeURIComponent(fid)+'/revisions?pageSize=200&fields='+encodeURIComponent('revisions(id,modifiedTime,size)'))).json();
+      let R=(j.revisions||[]).sort((a,b)=>(a.modifiedTime||'').localeCompare(b.modifiedTime||''));if(best)R=R.filter(r=>r.modifiedTime>best.when);
+      const memo=new Map();const good=async i=>{if(memo.has(i))return memo.get(i);let s=0;try{say(`Eşitleme dosyasının ${new Date(R[i].modifiedTime).toLocaleString('tr-TR')} sürümü okunuyor…`);const d=await rpDl(GD+'/'+encodeURIComponent(fid)+'/revisions/'+encodeURIComponent(R[i].id)+'?alt=media');s=take(d,R[i].modifiedTime,'eşitleme · '+new Date(R[i].modifiedTime).toLocaleString('tr-TR'))}catch(e){}const ok=s>=need;memo.set(i,ok);return ok};
+      if(R.length){let lo=0,hi=R.length-1,ans=-1;let steps=0;
+        if(best||await good(0)){while(lo<=hi&&steps<9){const mid=(lo+hi)>>1;steps++;if(await good(mid)){ans=mid;lo=mid+1}else hi=mid-1}}}}}catch(e){}
+  if(!best)throw {ui:'Drive\'da silinmeden önceki bir yedek bulunamadı. Telefonundan ⬇️ Tam yedek alıp aşağıdan seçebilirsin.'};
+  return best}
+/* yalnızca gereken kısmı sakla: eski kitaplar + kitaba bağlı kayıtlar + görsel haritası */
+function rpCompact(d,name){const old=rpOldBooks(d),ids=new Set(old.map(o=>o.id)),rel={};
+  for(const k of Object.keys(d)){if(k==='books'||!Array.isArray(d[k]))continue;const a=d[k].filter(x=>x&&x.id&&typeof x.book==='string'&&ids.has(x.book));if(a.length)rel[k]=a}
+  return {name:name||'',at:new Date().toISOString(),books:old,rel,imgs:d.imgs||{}}}
+async function rpSaveSrc(S){RP.src=S;try{if(typeof LOCAL!=='undefined')await LOCAL.assets.putId('dk-rp-src',new Blob([JSON.stringify(S)],{type:'application/json'}))}catch(e){}}
+async function rpLoadSrc(){if(RP.src)return RP.src;try{const r=await LOCAL.fetchAsset('dk-rp-src');if(r.ok){RP.src=JSON.parse(await r.text());return RP.src}}catch(e){}return null}
+const rpSizeKey=b=>b&&b.fileSize>50000?String(b.fileSize):'';
+const rpName=n=>String(n||'').normalize('NFC').toLocaleLowerCase('tr').replace(/\.(pdf|epub)$/i,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+/* eşleştir: dönen [{b,o,kesin,neden}] — her eski kayıt en fazla bir yeni kitaba */
+function rpMatch(S,onlyNew){const old=(S.books||[]).filter(o=>o.kind!=='roman');const used=new Set(st.books.map(b=>b.rpFrom).filter(Boolean));
+  const mine=st.books.filter(b=>!b.deleted&&b.kind!=='roman'&&!b.rpFrom&&!(onlyNew&&b.rpNo));const idx=(f)=>{const m=new Map();old.forEach(o=>{const k=f(o);if(k)(m.get(k)||m.set(k,[]).get(k)).push(o)});return m};
+  const bySize=idx(rpSizeKey),byName=idx(o=>rpName(o.fileName)),byT=idx(o=>duzNorm(o.title));const out=[];
+  const pick=(c,b)=>{c=(c||[]).filter(o=>!used.has(o.id));if(c.length>1&&b.author){const a=duzAuth(b.author),f=c.filter(o=>duzAuth(o.author)===a);if(f.length)c=f}return c};
+  const tryK=(b)=>{let c=pick(bySize.get(rpSizeKey(b)),b);if(c.length){const n=rpName(b.fileName),t=duzNorm(b.title);const f=c.filter(o=>rpName(o.fileName)===n||duzNorm(o.title)===t);if(f.length)return [f[0],true,'aynı dosya'];if(c.length===1)return [c[0],true,'aynı dosya boyutu']}
+    c=pick(byName.get(rpName(b.fileName)),b);if(c.length&&rpName(b.fileName))return [c[0],true,'aynı dosya adı'];
+    const t=duzNorm(b.title);c=pick(byT.get(t),b);if(c.length){const a=duzAuth(b.author);const ok=c.length===1||c.some(o=>a&&duzAuth(o.author)===a);if(ok)return [c[0],!a||!c[0].author||duzAuth(c[0].author)===a||t.length>=10,'aynı ad']}
+    if(t.length>=6){const a=duzAuth(b.author);const f=old.filter(o=>!used.has(o.id)&&(()=>{const x=duzNorm(o.title);return x.length>=6&&(x.includes(t)||t.includes(x))})()&&(!a||!o.author||duzAuth(o.author)===a));if(f.length===1)return [f[0],false,`ad benzer: “${f[0].title}”`]}
+    return null};
+  for(const b of mine){const r=tryK(b);if(!r)continue;used.add(r[0].id);out.push({b,o:r[0],kesin:r[1],neden:r[2]})}return out}
+function rpPatch(b,o,S){const u={};for(const k of Object.keys(o)){if(RP_SKIP.has(k))continue;const v=o[k];if(v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length))continue;if(JSON.stringify(v)!==JSON.stringify(b[k]))u[k]=v}
+  if(o.kind&&o.kind!=='kitap'&&o.kind!==b.kind)u.kind=o.kind;if(!(b.pages>0)&&o.pages>0)u.pages=o.pages;
+  const same=b.fileSize&&o.fileSize&&b.fileSize===o.fileSize;const pgOk=!b.pages||!o.pages||Math.abs(b.pages-o.pages)<=5;
+  if(o.currentPage>0&&pgOk&&(o.currentPage||0)>(b.currentPage||0))u.currentPage=o.currentPage;if(same){if(o.epPage)u.epPage=o.epPage;if(o.epubPos)u.epubPos=o.epubPos}
+  if(o.coverId&&o.autoCover===false&&o.coverId!==b.coverId&&((typeof LOCAL!=='undefined'&&LOCAL.has(o.coverId))||(S.imgs||{})[o.coverId])){u.coverId=o.coverId;u.autoCover=false}
+  if(o.series)u.serLock=1;u.rpFrom=o.id;return u}
+/* uygula: kitaplar + bağlı kayıtlar; undo kaydı */
+async function rpApply(S,list,say){const ops=[],undo=[],map=new Map(),langDone={},covers=[];
+  for(const {b,o} of list){const u=rpPatch(b,o,S);map.set(o.id,b.id);const once={};Object.keys(u).forEach(k=>once[k]=b[k]===undefined?null:b[k]);undo.push({id:b.id,once});ops.push({path:'books/'+b.id,data:u,merge:true});if(u.lang!==undefined||o.lang)langDone[b.id]=1;if(u.coverId)covers.push(u.coverId)}
+  /* bu cihazdaki ve yedekteki bağlı kayıtlar (alıntı, vurgu, tahmin, karakter…) yeni kitaba bağlanır */
+  let rel=0;const docs=typeof LOCAL!=='undefined'?LOCAL.docs():{},T=new Set(typeof LOCAL!=='undefined'&&LOCAL.tombs?LOCAL.tombs():[]);
+  for(const [p,v] of Object.entries(docs)){if(p.startsWith('books/')||!v||typeof v.book!=='string'||!map.has(v.book))continue;ops.push({path:p,data:{book:map.get(v.book)},merge:true});rel++}
+  for(const [c,a] of Object.entries(S.rel||{})){for(const x of a){const p=c+'/'+x.id;if(docs[p]!==undefined||T.has(p)||!map.has(x.book))continue;const {id,...rest}=x;rest.book=map.get(x.book);ops.push({path:p,data:rest});rel++}}
+  say&&say(`${list.length} kitap yazılıyor…`);await rpTick();const n=await rpWrite(ops);
+  try{const prev=JSON.parse(localStorage.getItem(RP.undoKey)||'null');const all=(prev&&Array.isArray(prev.items)?prev.items:[]).concat(undo);localStorage.setItem(RP.undoKey,JSON.stringify({at:Date.now(),items:all}))}catch(e){}
+  try{const d=JSON.parse(localStorage.getItem('dk-langscan3')||'{}');Object.assign(d,langDone);localStorage.setItem('dk-langscan3',JSON.stringify(d))}catch(e){}
+  if(covers.length){try{await dimgPull({books:covers.map(c=>({coverId:c})),imgs:S.imgs||{}})}catch(e){}}
+  try{SER_C.clear()}catch(e){}return {books:list.length,rel,n}}
+async function rpUndo(){let u=null;try{u=JSON.parse(localStorage.getItem(RP.undoKey)||'null')}catch(e){}if(!u||!u.items)return;const ops=u.items.filter(it=>st.books.some(b=>b.id===it.id)).map(it=>({path:'books/'+it.id,data:{...it.once,rpFrom:null,rpNo:1},merge:true}));
+  await rpWrite(ops);try{localStorage.removeItem(RP.undoKey)}catch(e){}rpSetState({auto:0});try{SER_C.clear();render()}catch(e){}toast(`↩️ ${ops.length} kitap eski hâline döndü`)}
+/* PDF'i olmayan kayıtlar: bu cihazda sahipsiz kalmış aynı boyuttaki dosya varsa ona bağlanır (ör. telefonda eski kitapların dosyaları) */
+async function rpRelink(){if(typeof LOCAL==='undefined'||!st.assets)return 0;if(!st.books.some(b=>b.assetId&&!LOCAL.has(b.assetId)&&b.fileSize))return 0;let A=[];try{A=(await st.assets.list()).assets||[]}catch(e){return 0}
+  const refd=new Set(JSON.stringify(LOCAL.docs()).match(/[0-9a-f]{32}/g)||[]);const orphan=new Map();A.forEach(a=>{if(!/pdf|epub|octet/.test(a.contentType||'')||refd.has(a.id)||a.id==='dk-rp-src')return;const k=a.sizeBytes;orphan.set(k,orphan.has(k)?null:a)});
+  let n=0;for(const b of st.books){if(!b.assetId||LOCAL.has(b.assetId)||(b.parts&&b.parts.length>1)||!b.fileSize)continue;const a=orphan.get(b.fileSize);if(!a)continue;
+    try{const r=await LOCAL.fetchAsset(a.id);await LOCAL.assets.putId(b.assetId,await r.blob());await LOCAL.assets.delete(a.id);orphan.delete(b.fileSize);n++}catch(e){}}
+  return n}
+/* yeni (eşleşmeyen) kitaplar için: dil taraması ve seri tahmini hemen başlar */
+function rpAfter(){try{window.__dkLangFill&&window.__dkLangFill()}catch(e){}try{window.__dkSer&&window.__dkSer.auto()}catch(e){}}
+function rpDupes(){const g=new Map();st.books.filter(b=>!b.deleted&&b.kind!=='roman').forEach(b=>{const k=duzNorm(b.title)+'|'+duzAuth(b.author);if(duzNorm(b.title).length<3)return;(g.get(k)||g.set(k,[]).get(k)).push(b)});return [...g.values()].filter(a=>a.length>1)}
+function rpBox(h){let m=document.getElementById('msModal');if(!m||!m.querySelector('.rp-box'))m=msModal('<div id="rpBody"></div>','rp-box');m.querySelector('#rpBody').innerHTML=h}
+async function rpRun(fileData){if(RP.busy)return;RP.busy=true;const say=t=>rpBox(`<h3>♻️ Kütüphanen yeniden hazırlanıyor</h3><p class="rp-say">${esc(t)}</p><p class="hint">Bu pencereyi kapatma; birkaç dakika sürebilir.</p>`);
+  try{say('Başlıyor…');let S;
+    if(fileData){S=rpCompact(fileData,'seçtiğin yedek dosyası');if(!S.books.length)throw {ui:'Bu yedekte, bu cihazdaki kitaplarla aynı olmayan eski kayıt yok.'}}
+    else{const best=await rpFindSource(say);S=rpCompact(best.d,best.name)}
+    await rpSaveSrc(S);say(`Kaynak: ${S.name} · ${S.books.length} eski kitap. Eşleştiriliyor…`);await rpTick();
+    const M=rpMatch(S),kesin=M.filter(x=>x.kesin),tahmin=M.filter(x=>!x.kesin);
+    const r=await rpApply(S,kesin,say);say('Sahipsiz dosyalar bağlanıyor…');const rl=await rpRelink();
+    rpSetState({auto:1,at:Date.now(),src:S.name});RP.tahmin=tahmin;rpAfter();try{renderTabs();render()}catch(e){}
+    const left=S.books.length-st.books.filter(b=>b.rpFrom).length,yeni=st.books.filter(b=>!b.deleted&&b.kind!=='roman'&&!b.rpFrom).length-tahmin.length,du=rpDupes();
+    rpBox(`<h3>♻️ Hazır!</h3><ul class="rp-sum">
+      <li>✅ <b>${r.books}</b> kitabın eski düzeni geri geldi: raf, seri ve sırası, dil, durum, puan, etiketler, inceleme ve kaldığın sayfa.</li>
+      ${r.rel?`<li>💬 <b>${r.rel}</b> alıntı, vurgu ve not yeniden kitabına bağlandı.</li>`:''}
+      ${rl?`<li>📎 <b>${rl}</b> kitabın dosyası bu cihazda bulundu ve bağlandı.</li>`:''}
+      ${yeni>0?`<li>🆕 <b>${yeni}</b> kitap eski kütüphanende yoktu: dilleri taranıyor, serileri aranıyor (arka planda).</li>`:''}
+      ${left>0?`<li>⏳ Eski kütüphanendeki <b>${left}</b> kitap henüz yüklenmedi. Yükledikçe kendiliğinden düzenlenecek.</li>`:''}
+      <li class="hint">Kaynak: ${esc(S.name)}</li></ul>
+      ${tahmin.length?`<details open><summary><b>🤔 ${tahmin.length} kitap için emin olamadım</b> — doğru olanları işaretle</summary><div class="rp-t">${tahmin.map((x,i)=>`<label class="duz-row"><input type="checkbox" data-rpt="${i}"><span><b>${esc(x.b.title)}</b> <small class="hint">= yedekteki</small> <b>${esc(x.o.title)}</b>${x.o.shelf?` <small class="hint">· ${esc(x.o.shelf)}</small>`:''}</span></label>`).join('')}</div><button class="btn" type="button" data-rpgo="tahmin">✓ İşaretlileri uygula</button></details>`:''}
+      ${du.length?`<details><summary><b>📚 ${du.length} kitap iki kez görünüyor</b> (silinmedi)</summary><p class="hint">Aynı ad ve yazarla birden fazla kayıt var; istersen kitabı açıp fazlasını kendin silebilirsin.</p>${du.slice(0,60).map(a=>`<div class="duz-row"><span>${esc(a[0].title)} <small class="hint">× ${a.length}${a.some(b=>isEpubB(b))&&a.some(b=>!isEpubB(b))?' · PDF + EPUB':''}</small></span></div>`).join('')}</details>`:''}
+      <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" type="button" data-ms="close">Tamam</button><button class="btn" type="button" data-rpgo="geri">↩️ Hepsini geri al</button></div>`);
+    rpBan()}
+  catch(e){rpBox(`<h3>♻️ Olmadı</h3><p>${esc((e&&e.ui)||'Bir şey ters gitti, tekrar dene.')}</p><div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn" for="rpFile">📄 Yedek dosyası seç</label><input id="rpFile" type="file" accept=".json,application/json" hidden><button class="btn" type="button" data-ms="close">Kapat</button></div>`)}
+  finally{RP.busy=false}}
+/* sonra yüklenen kitaplar: kaydedilen kaynaktan, yalnızca kesin eşleşmeler, sessizce */
+async function rpAuto(){const s=rpState();if(RP.busy||!st.ready||!st.db)return;if(!s.auto){try{try{if(B.running)return}catch(e){return}const rl=await rpRelink();if(rl){toast(`📎 ${rl} kitabın dosyası bu cihazda bulundu ve bağlandı`);render()}}catch(e){}return}if(Date.now()-(s.at||0)>14*864e5)return;try{if(B.running)return}catch(e){return}
+  const S=await rpLoadSrc();if(!S)return;const M=rpMatch(S,true).filter(x=>x.kesin);let rl=0;if(M.length){RP.busy=true;try{await rpApply(S,M)}finally{RP.busy=false}}
+  try{rl=await rpRelink()}catch(e){}if(M.length||rl){rpAfter();try{renderTabs();render()}catch(e){}toast(`♻️ ${M.length} yeni kitabın eski düzeni geri geldi${rl?` · ${rl} dosya bağlandı`:''}`)}}
+window.addEventListener('dk-change',()=>{clearTimeout(rpAuto.t);rpAuto.t=setTimeout(rpAuto,8000)});
+/* kütüphanede küçük bir öneri kutusu: silinmiş çok kitap var ve henüz hazırlanmadıysa */
+function rpBan(){let el=document.getElementById('rpBan');const s=rpState();const show=st.ready&&!s.auto&&!s.no&&rpTombIds().size>=20&&st.books.filter(b=>b.kind!=='roman').length>=5&&!(document.getElementById('reader')&&!document.getElementById('reader').hidden)&&!document.getElementById('msModal');
+  if(!show){if(el)el.remove();return}if(el)return;el=document.createElement('div');el.id='rpBan';el.setAttribute('role','region');el.setAttribute('aria-label','Kütüphaneni yeniden hazırla');
+  el.innerHTML=`<b>♻️ Kitaplarını yeniden mi yüklüyorsun?</b><span>Eski rafların, serilerin, yabancı dil sekmen, puanların, notların ve kaldığın sayfalar Drive'daki yedeğinden geri gelsin.</span><div><button class="btn primary" type="button" data-rpgo="run">Eski düzeni geri getir</button><button class="btn" type="button" data-rpgo="later">Sonra</button></div>`;document.body.appendChild(el)}
+setInterval(()=>{try{rpBan()}catch(e){}},5000);
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-rpgo]');if(!t)return;const a=t.dataset.rpgo;
+  if(a==='run'){const el=document.getElementById('rpBan');if(el)el.remove();rpRun()}
+  else if(a==='later'){rpSetState({no:1});const el=document.getElementById('rpBan');if(el)el.remove();toast('İstediğinde Ayarlar → Yedekle → ♻️ Kütüphaneni yeniden hazırla')}
+  else if(a==='geri'){if(confirm('Geri getirilen eski düzen kaldırılsın mı? Kitaplar ve dosyalar silinmez.')){t.disabled=true;await rpUndo();msClose()}}
+  else if(a==='tahmin'){const S=await rpLoadSrc();const L=[...document.querySelectorAll('[data-rpt]:checked')].map(c=>RP.tahmin[+c.dataset.rpt]).filter(Boolean);if(!S||!L.length)return toast('Önce doğru olanları işaretle');t.disabled=true;const r=await rpApply(S,L);try{render()}catch(e){}t.closest('details').remove();toast(`✓ ${r.books} kitap daha düzenlendi`)}});
+document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='rpFile'||!t.files[0])return;try{const d=JSON.parse(await t.files[0].text());if(!d||!Array.isArray(d.books))throw 0;msClose();rpRun(d)}catch(x){toast('Bu dosya bir Dijital Kütüphanem yedeği değil')}t.value=''});
+function rpCardHtml(){const s=rpState();return `<div class="lfc" id="rpCard" style="display:grid;gap:6px"><b>♻️ Kütüphaneni yeniden hazırla</b><span class="hint" style="font-size:13px">Kitaplarını silip yeniden yüklediysen: Drive'daki silinmeden önceki yedeğini kendim bulurum ve her kitabın rafını, serisini ve sırasını, dilini, durumunu, puanını, etiketlerini, incelemesini, kaldığın sayfayı ve özel kapağını yeni yüklediğin kitaba aktarırım. Alıntıların ve vurguların da yeniden bağlanır. Hiçbir kitap silinmez, hepsini geri alabilirsin.${s.auto?` <b>Açık:</b> yeni yüklediğin kitaplar da kendiliğinden düzenleniyor.`:''}</span><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-rpgo="run">♻️ Eski düzeni geri getir</button><label class="btn" for="rpFile">📄 Yedek dosyasından</label><input id="rpFile" type="file" accept=".json,application/json" hidden></div></div>`}
+setTimeout(()=>{try{rpBan();rpAuto()}catch(e){}},6000);
+window.__dkRp={match:S=>rpMatch(S),run:d=>rpRun(d),auto:()=>rpAuto(),relink:()=>rpRelink(),compact:(d,n)=>rpCompact(d,n),apply:(S,l)=>rpApply(S,l),undo:()=>rpUndo(),card:()=>rpCardHtml()};
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='rvRecFile'&&e.target.files[0]){rvRecoverFile(e.target.files[0]);e.target.value=''}});
 function rvRender(){const pg=$('rvPage'),b=st.books.find(x=>x.id===RV.id);if(!pg||!b)return;const r=b.rv||{};const src=coverSrc(b);
   const q0=r.quote!==undefined?r.quote:((TL.quotes||[]).find(q=>q.title===b.title)||{}).text||'';
@@ -4892,6 +5029,7 @@ function tYear(){
 function tBackup(){setTimeout(bkWeeklyUi,60);return toolHead('💾 Yedekle')+`<div class="f"><label>🗂 Haftalık otomatik yedekler (Drive)</label><div id="bkWeeklyBox" class="lfc"></div></div>`+`<p class="exp hint" style="margin:0;font-size:14px">Kitap listen, notların, alıntıların, kartların, tez planın ve yazar köşen bir yedek dosyasına yazılır. PDF dosyalarının kendisi yedeğe girmez; onlar Drive'ında ya da kütüphanenin deposunda kalır.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-act="bkjson">⬇️ Tam yedek (.json)</button><button class="btn" type="button" data-act="bkfull">🖼 Görsellerle tam yedek</button><button class="btn" type="button" data-act="bkcsv">⬇️ Kitap listesi (Excel için .csv)</button></div>
   <div class="lfc" style="display:grid;gap:6px"><b>📤 Arkadaşına kitap listeni gönder</b><span class="hint" style="font-size:13px">Tam yedek <b>kişisel</b> şeylerini de içerir (günlük, ruh hâli, bütçe, takvim, notlar). Arkadaşına göndermek için bunu kullan: yalnızca kitapların adı, yazarı, durumu, puanı ve etiketleri gider. Arkadaşın kendi uygulamasında Ayarlar → Yedekle → <b>Yedekten geri yükle</b> ile açar; onun kendi kayıtları silinmez.</span><div><button class="btn" type="button" data-act="bkshare">📤 Sadece kitap listesi (.json)</button></div></div>
+  ${rpCardHtml()}
   <div class="lfc" id="duzBox" style="display:grid;gap:6px"><b>🧹 Rafları ve serileri düzenle · 📱 Düzeni yedekten al</b><span class="hint" style="font-size:13px">Kitapları yeniden yüklediysen, öbür cihazından (ör. telefonundan) aldığın <b>⬇️ Tam yedek</b> dosyasını burada seç: raf, seri, dil, durum, puan ve etiketler bu cihazdaki <b>aynı adlı</b> kitaplara aktarılır; dosyalara dokunulmaz, kopya oluşmaz. Ya da sana hazırlanan <b>düzenleme önerileri</b> dosyasını seç. Her öneriyi önce görürsün; yalnızca işaretlediklerin uygulanır, hiçbir kitap silinmez ve son düzenlemeyi geri alabilirsin.</span><input id="duzFile" type="file" accept=".json,application/json" aria-label="Düzenleme önerileri dosyası"><div id="duzList" style="display:grid;gap:8px">${duzHtml()}</div></div>
   <div class="f"><label for="rvRecFile">Yedekten yalnızca inceleme sayfalarını geri getir</label><input id="rvRecFile" type="file" accept=".json,application/json"><span class="exp hint" id="rvRecMsg" style="font-size:12px">Eski bir yedek ya da Drive\'daki eşitleme dosyasının eski bir sürümünü seç. Sadece boş kalan inceleme bilgileri doldurulur; başka hiçbir şeye dokunulmaz.</span></div>
   <div class="f"><label for="bkFile">Yedekten geri yükle</label><input id="bkFile" type="file"><span class="exp hint" style="font-size:12px">Aynı kayıtlar yedektekiyle değiştirilir, yeni kayıtlar eklenir; hiçbir şey silinmez.</span></div><div class="hint" id="bkMsg"></div>${typeof GAUTH!=='undefined'&&GAUTH.configured()?`<div class="f" style="margin-top:8px"><label>Google Drive yedeği</label><div class="exp hint dbk-info" style="margin:0;font-size:13px">Drive'a giriş yaptığın sürece her şey Drive'ındaki "Dijital Kütüphanem — yedek.json" dosyasıyla kendiliğinden eşitlenir: değişikliklerin birkaç dakikada bir Drive'a yazılır, uygulamayı açtığında başka cihazdaki daha yeni değişiklikler alınır. Sağ üstteki ☁️ bulut eşitlemenin durumunu gösterir: ✓ her şey eşit, dönüyorsa eşitleniyor. Bulutun üstünde turuncu nokta varsa Google bağlantısının süresi dolmuştur, buluta bir kez dokunman yeter.</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn primary" type="button" data-act="bkdrive">☁️ Şimdi eşitle</button><button class="btn" type="button" data-act="bkdriveget">⬇️ Drive'dan geri yükle</button></div><span class="hint" id="dbkMsg" style="font-size:12px">${dbkStatus()}</span></div>`:''}`}
@@ -6373,7 +6511,7 @@ function bkBanner(){if(!(st.books||[]).length)return '';const d=bkDays();if(d!==
   return `<section class="bk-ban"><span>💾 ${d===null?'Henüz hiç yedek almadın.':d+' gündür yedek alınmadı.'} Kitapların, defterlerin ve günlüğün güvende olsun.</span><div class="lf-row">${drive?'<button class="btn primary" type="button" data-bk="drive">☁️ Drive\'a yedekle</button>':''}<button class="btn" type="button" data-bk="file">⬇️ Dosyaya indir</button></div></section>`}
 async function bkWeekly(){if(typeof GAUTH==='undefined'||!GAUTH.signedIn()||!dbkGet('id'))return;const last=dbkGet('weekly');if(last&&Date.now()-new Date(last)<7*864e5)return;
   try{const nm='Dijital Kütüphanem — haftalık yedek '+todayKey()+'.json';await gfetch(GD+'/'+encodeURIComponent(dbkGet('id'))+'/copy?fields=id',1,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nm})});dbkSet('weekly',new Date().toISOString());
-    const L=await bkList();for(const f of L.slice(6)){try{await gfetch(GD+'/'+encodeURIComponent(f.id),1,{method:'DELETE'})}catch(e){}}}catch(e){}}
+    const L=await bkList();for(const f of L.slice(10)){try{await gfetch(GD+'/'+encodeURIComponent(f.id),1,{method:'DELETE'})}catch(e){}}}catch(e){}}
 async function bkList(){const q=encodeURIComponent("name contains 'Dijital Kütüphanem — haftalık yedek' and trashed = false");const j=await (await gfetch(GD+'?q='+q+'&orderBy='+encodeURIComponent('createdTime desc')+'&pageSize=20&fields='+encodeURIComponent('files(id,name,createdTime,size)'))).json();return j.files||[]}
 async function bkWeeklyUi(){const el=$('bkWeeklyBox');if(!el)return;if(typeof GAUTH==='undefined'||!GAUTH.signedIn()){el.innerHTML='<span class="exp hint">Drive\'a bağlanınca her hafta otomatik bir kopya saklanır (son 6 hafta).</span>';return}
   try{const L=await bkList();el.innerHTML=L.length?L.map(f=>`<div class="lf-mrow"><span>🗂</span><span class="lf-tt">${esc(f.name.replace('Dijital Kütüphanem — ',''))}</span><button class="btn" type="button" data-bk="rest" data-id="${f.id}">Geri yükle</button></div>`).join('')+'<span class="exp hint">Geri yükleme hiçbir şeyi silmez; eksik olanları geri getirir.</span>':'<span class="hint">İlk haftalık kopya bu hafta oluşacak.</span>'}catch(e){el.innerHTML='<span class="hint">Liste alınamadı.</span>'}}
@@ -6795,7 +6933,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v275';
+const DK_VER='v276';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
@@ -9182,9 +9320,9 @@ async function epSniff(b){if(typeof LOCAL==='undefined'||!LOCAL.fetchAsset||!b.a
   const u=new Uint8Array(await (await r.blob()).slice(0,80).arrayBuffer());if(u[0]===0x25&&u[1]===0x50&&u[2]===0x44&&u[3]===0x46)return 'pdf';if(u[0]===0x50&&u[1]===0x4b){const t=new TextDecoder().decode(u);return /epub/i.test(t)?'epub':'zip'}return null}catch(e){return null}}
 /* (Eski tek seferlik EPUB silme kaldırıldı: EPUB desteği geri geldi; yeni bir cihazda açılınca EPUB kitapları siliyordu.) */
 /* v257: dili bilinmeyen kitapların dili bir kez dosyanın içinden bulunur (EPUB: kitap bilgisi; PDF: ilk sayfaların metni) */
-(function langFill(){if(!st.ready||!st.db){setTimeout(langFill,2000);return}
+(function langFill(){window.__dkLangFill=()=>{if(!langFill.busy)langFill()};if(!st.ready||!st.db){setTimeout(langFill,2000);return}
   /* v259: herkesin kitapları bir kez daha, bu kez metinden taranır (v257-258 kitap bilgisindeki yanlış "en"e güvenmişti). Formdan elle seçilen dile dokunulmaz. */
-  setTimeout(async()=>{let done={};try{done=JSON.parse(localStorage.getItem('dk-langscan3')||'{}')}catch(e){}
+  langFill.busy=1;setTimeout(async()=>{try{let done={};try{done=JSON.parse(localStorage.getItem('dk-langscan3')||'{}')}catch(e){}
     let C_=null;try{C_=await caches.open('dk-books')}catch(e){}
     const src=async b=>{if(b.assetId&&LOCAL.has(b.assetId))return await bookBytes(b);const id=b.driveParts&&b.driveParts.length?b.driveParts[0].id:b.driveId;if(id&&C_){const m=await C_.match('https://dk-offline/drive/'+encodeURIComponent(id));if(m){const u=new Uint8Array(await m.arrayBuffer());return isEpubB(b)?epubRaw(u):u}}return null};
     const L=st.books.filter(b=>!b.langManual&&!done[b.id]&&!b.deleted&&b.kind!=='roman'&&b.kind!=='makale').sort((a,b)=>(isForeign(b)?1:0)-(isForeign(a)?1:0));let n=0;
@@ -9196,7 +9334,7 @@ async function epSniff(b){if(typeof LOCAL==='undefined'||!LOCAL.fetchAsset||!b.a
       done[b.id]=1;try{localStorage.setItem('dk-langscan3',JSON.stringify(done))}catch(e){}
       if((b.lang||'')!==lang){try{await st.db.collection('books').doc(b.id).update({lang});b.lang=lang;if(++n%10===0){renderTabs();renderList()}}catch(e){}}
       await new Promise(r=>setTimeout(r,u?120:5))}
-    if(n){try{renderTabs();renderList()}catch(e){}}},5000)})();
+    if(n){try{renderTabs();renderList()}catch(e){}}}finally{langFill.busy=0}},5000)})();
 (function epFixTypes(){if(!st.ready||!st.db){setTimeout(epFixTypes,1500);return}
   const fix=async(L,why)=>{for(const b of L){try{await st.db.collection('books').doc(b.id).update({fileType:'epub'});b.fileType='epub'}catch(e){}}};
   (async()=>{const byName=st.books.filter(b=>b.fileType!=='epub'&&/\.(k?epub)(\.zip)?$/i.test(b.fileName||''));await fix(byName);
