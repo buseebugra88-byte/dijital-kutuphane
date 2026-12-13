@@ -2575,7 +2575,7 @@ document.addEventListener('click',e=>{const t_=e.target.closest('[data-hntab]');
   const r=e.target.closest('.hn [data-read]');if(r){e.preventDefault();e.stopPropagation();bkOpen(r.dataset.read)}},true);
 {let w0=innerWidth>=768;addEventListener('resize',()=>{const w=innerWidth>=768;if(w!==w0){w0=w;if(st.view==='panel'&&st.sec==='home')try{renderList()}catch(e){}}})}
 
-function dashHtml(){document.body.classList.remove('home-notion');if(!UI.homeFull&&hnWide())return homeNotion();if(!UI.homeFull){const h=UI.homeStyle==='rich'?homeSimple():homeKindle();return innerWidth>=768&&UI.hnOff==='1'?'<div style="text-align:right;margin:0 0 8px"><button class="hn-lnk" type="button" data-hnon>Notion görünümüne dön</button></div>'+h:h}document.body.classList.remove('home-kindle');document.body.classList.remove('home-simple');return '<div class="hs-sw"><button class="btn" type="button" data-hs="simple">✨ Sade ana sayfa</button></div>'+dashFull()}
+function dashHtml(){document.body.classList.remove('home-notion');if(!UI.homeFull&&hnWide())return homeNotion();if(!UI.homeFull){const h=UI.homeStyle==='rich'?homeSimple():homeKindle();return innerWidth>=768&&UI.hnOff==='1'?'<div style="text-align:right;margin:0 0 8px"><button class="hn-lnk" type="button" data-hnon>Notion görünümüne dön</button></div>'+h:h}document.body.classList.remove('home-kindle');document.body.classList.remove('home-simple');return '<div class="hs-sw"><button class="btn" type="button" data-hs="kindle">📖 Sade ana sayfaya dön</button></div>'+dashFull()+'<div class="hs-sw" style="justify-content:center;margin:18px 0 8px"><button class="btn" type="button" data-hs="kindle">📖 Sade ana sayfaya dön</button></div>'}
 function dashFull(inner){setTimeout(maybeRecs,1500);
   const B=st.books,reads=B.filter(b=>b.kind!=='roman'),name=(UI.name||'').trim();
   const now=reads.filter(b=>b.status==='okunuyor'||(b.currentPage>0&&b.status!=='okundu')).sort((a,b)=>(b.lastReadAt||'').localeCompare(a.lastReadAt||'')).slice(0,6);
@@ -5922,6 +5922,7 @@ function homeSimple(){document.body.classList.add('home-simple');document.body.c
    <section class="hs-today2 hs-lite"><h3 class="hs-h">Bugün <button class="lf-lnk" type="button" data-lf="go" data-v="today" style="font-size:13px;margin-left:6px">Hayatım →</button></h3>${lfTodayBox(true)}</section>
    ${gbCard()}
    <details class="hs-more" id="hsMore" ${UI.homeMore?'open':''}><summary>Daha fazlası <span class="hint">· hedefler, deneyim, alıntı</span></summary>${wkNudge()}${cards.length>1?`<section><h3 class="hs-h">Diğer kaldığın yerler</h3><div class="hs-cont">${cards.slice(1).join('')}</div></section>`:''}<section class="hs-today"><div class="hs-g"><span>📖 Bugün okuma</span><b>${pg} <small>/ ${pgGoal} sayfa</small></b>${bar(pg,pgGoal)}</div><div class="hs-g"><span>✍️ Bugün yazma</span><b>${wt.toLocaleString('tr-TR')} <small>/ ${wGoal.toLocaleString('tr-TR')} kelime</small></b>${bar(wt,wGoal)}</div></section><div style="margin-top:12px">${expCard(true)}</div>${qc}${typeof widgetsHtml==='function'?widgetsHtml():''}${dashFull(true)}<div class="hs-sw"><button class="btn" type="button" data-hs="full">Eski ayrıntılı ana sayfaya dön</button></div></details>
+   <div class="hs-sw" style="justify-content:center;margin:18px 0 8px"><button class="btn" type="button" data-hs="kindle">📖 Sade ana sayfaya dön</button></div>
   </div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hs]');if(!b)return;const k=b.dataset.hs;
   if(k==='add'){$('addBtn').click();return}if(k==='idea'){$('ideaBtn').click();return}
@@ -6743,7 +6744,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v272';
+const DK_VER='v273';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
