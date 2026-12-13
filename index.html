@@ -2431,7 +2431,7 @@ function renderList(){
     </article>`}).join('')+'</div>';
 }
 const thumbCache={};
-function coverSrc(b){if(b.plainCover)return '';return b.coverId?(LOCAL.AURL[b.coverId]||''):(thumbCache[b.id]||b.coverUrl||'')}
+function coverSrc(b){if(b.plainCover)return '';return b.coverId?(LOCAL.AURL[b.coverId]||thumbCache[b.id]||''):(thumbCache[b.id]||b.coverUrl||'')}
 function bookHtml(b){
   const p=PREFIX[b.kind]||'K',src=coverSrc(b),rib=(b.kind!=='roman'&&b.currentPage>0)?'<span class="ribbon" aria-hidden="true"></span>':'';
   const label=esc(b.title)+(b.author?', '+esc(b.author):'')+(b.currentPage>0?', sayfa '+b.currentPage:'');
@@ -2474,7 +2474,7 @@ function cvFailed(id){try{return (JSON.parse(localStorage.getItem('dk-cvfail2')|
 function cvFail(id){try{const m=JSON.parse(localStorage.getItem('dk-cvfail2')||'{}');m[id]=(m[id]||0)+1;localStorage.setItem('dk-cvfail2',JSON.stringify(m))}catch(e){}}
 const cvIdle=()=>new Promise(r=>{const go=()=>setTimeout(r,250);'requestIdleCallback' in window?requestIdleCallback(go,{timeout:2000}):setTimeout(go,400)});
 function queueCovers(list){
-  const todo=list.filter(b=>b.kind!=='roman'&&b.kind!=='kitap'&&hasFile(b)&&(!b.coverId||(typeof LOCAL!=='undefined'&&!LOCAL.has(b.coverId)&&dbkGet('imgscan')&&!dimgMap()[b.coverId]))&&!thumbCache[b.id]&&!coverTried.has(b.id)&&!bigDrive(b)&&!cvFailed(b.id)&&!(+b.fileSize>40*1048576));
+  const todo=list.filter(b=>b.kind!=='roman'&&b.kind!=='kitap'&&hasFile(b)&&(!b.coverId||(typeof LOCAL!=='undefined'&&!LOCAL.has(b.coverId)&&((dbkGet('imgscan')&&!dimgMap()[b.coverId])||(b.assetId&&LOCAL.has(b.assetId)&&(b.autoCover!==false||!dimgMap()[b.coverId])))))&&!thumbCache[b.id]&&!coverTried.has(b.id)&&!bigDrive(b)&&!cvFailed(b.id)&&!(+b.fileSize>40*1048576));
   todo.forEach(b=>{if(!coverQ.some(x=>x.id===b.id))coverQ.push(b)});if(coverQ.length&&!coverBusy)runCovers();
 }
 const coverQ=[];
@@ -2490,6 +2490,8 @@ async function runCovers(){
       else{const bytes=await bookBytes(b);
       if(b.fileType==='epub'){const ep=await epubOpen(bytes);blob=await epubCover(ep);pages=ep.spine.length}else{blob=await pdfCoverBlob(bytes);pages=pdfCoverBlob.pages||0}}
       if(!blob){cvFail(b.id);continue}thumbCache[b.id]=URL.createObjectURL(blob);clearTimeout(coverQ.rt);coverQ.rt=setTimeout(()=>{try{renderList()}catch(e){}},600);
+      /* v277: kaydın kapağı var ama bu cihazda yoksa (başka cihazdan gelmiş): aynı kimlikle bu cihaza yaz, kayıt değişmez (cihazlar arası döngü olmaz) */
+      if(b.coverId&&typeof LOCAL!=='undefined'&&!LOCAL.has(b.coverId)){try{await LOCAL.assets.putId(b.coverId,blob)}catch(e){}if(pages&&!b.pages){try{await st.db.collection('books').doc(b.id).update({pages})}catch(e){}}continue}
       if(st.assets&&st.db){const upd={};try{const up=await upl(blob,{type:'image/jpeg'});upd.coverId=up.id;upd.autoCover=true}catch(e){}if(pages&&!b.pages)upd.pages=pages;if(Object.keys(upd).length){try{await st.db.collection('books').doc(b.id).update(upd)}catch(e){}}}
     }catch(e){cvFail(b.id);if(e&&['needs_reauth','server_not_connected','not_in_manifest','not_granted','capability_disabled'].includes(e.code)){coverQ.length=0;break}}
   }
@@ -2989,7 +2991,9 @@ async function rpApply(S,list,say){const ops=[],undo=[],map=new Map(),langDone={
   say&&say(`${list.length} kitap yazılıyor…`);await rpTick();const n=await rpWrite(ops);
   try{const prev=JSON.parse(localStorage.getItem(RP.undoKey)||'null');const all=(prev&&Array.isArray(prev.items)?prev.items:[]).concat(undo);localStorage.setItem(RP.undoKey,JSON.stringify({at:Date.now(),items:all}))}catch(e){}
   try{const d=JSON.parse(localStorage.getItem('dk-langscan3')||'{}');Object.assign(d,langDone);localStorage.setItem('dk-langscan3',JSON.stringify(d))}catch(e){}
-  if(covers.length){try{await dimgPull({books:covers.map(c=>({coverId:c})),imgs:S.imgs||{}})}catch(e){}}
+  if(covers.length){try{await dimgPull({books:covers.map(c=>({coverId:c})),imgs:S.imgs||{}})}catch(e){}
+    /* indirilemeyen özel kapak: yeni yüklenen kitabın kendi kapağı kalsın */
+    const back=[];for(const it of undo){if(it.once&&'coverId' in it.once){const b=st.books.find(x=>x.id===it.id)||{};const nc=(LOCAL.docs()['books/'+it.id]||{}).coverId;if(nc&&!LOCAL.has(nc))back.push({path:'books/'+it.id,data:{coverId:it.once.coverId||'',autoCover:it.once.autoCover===null?true:it.once.autoCover},merge:true})}}if(back.length)await rpWrite(back)}
   try{SER_C.clear()}catch(e){}return {books:list.length,rel,n}}
 async function rpUndo(){let u=null;try{u=JSON.parse(localStorage.getItem(RP.undoKey)||'null')}catch(e){}if(!u||!u.items)return;const ops=u.items.filter(it=>st.books.some(b=>b.id===it.id)).map(it=>({path:'books/'+it.id,data:{...it.once,rpFrom:null,rpNo:1},merge:true}));
   await rpWrite(ops);try{localStorage.removeItem(RP.undoKey)}catch(e){}rpSetState({auto:0});try{SER_C.clear();render()}catch(e){}toast(`↩️ ${ops.length} kitap eski hâline döndü`)}
@@ -3042,7 +3046,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   else if(a==='tahmin'){const S=await rpLoadSrc();const L=[...document.querySelectorAll('[data-rpt]:checked')].map(c=>RP.tahmin[+c.dataset.rpt]).filter(Boolean);if(!S||!L.length)return toast('Önce doğru olanları işaretle');t.disabled=true;const r=await rpApply(S,L);try{render()}catch(e){}t.closest('details').remove();toast(`✓ ${r.books} kitap daha düzenlendi`)}});
 document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='rpFile'||!t.files[0])return;try{const d=JSON.parse(await t.files[0].text());if(!d||!Array.isArray(d.books))throw 0;msClose();rpRun(d)}catch(x){toast('Bu dosya bir Dijital Kütüphanem yedeği değil')}t.value=''});
 function rpCardHtml(){const s=rpState();return `<div class="lfc" id="rpCard" style="display:grid;gap:6px"><b>♻️ Kütüphaneni yeniden hazırla</b><span class="hint" style="font-size:13px">Kitaplarını silip yeniden yüklediysen: Drive'daki silinmeden önceki yedeğini kendim bulurum ve her kitabın rafını, serisini ve sırasını, dilini, durumunu, puanını, etiketlerini, incelemesini, kaldığın sayfayı ve özel kapağını yeni yüklediğin kitaba aktarırım. Alıntıların ve vurguların da yeniden bağlanır. Hiçbir kitap silinmez, hepsini geri alabilirsin.${s.auto?` <b>Açık:</b> yeni yüklediğin kitaplar da kendiliğinden düzenleniyor.`:''}</span><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-rpgo="run">♻️ Eski düzeni geri getir</button><label class="btn" for="rpFile">📄 Yedek dosyasından</label><input id="rpFile" type="file" accept=".json,application/json" hidden></div></div>`}
-setTimeout(()=>{try{rpBan();rpAuto()}catch(e){}},6000);
+/* v277: kapağı bu cihaza hiç gelmemiş kitaplar: önce Drive'dan dene, olmazsa PDF'in kendisinden yeniden çizilsin */
+async function rpCoverFix(){if(typeof LOCAL==='undefined'||!st.ready)return;const L=st.books.filter(b=>b.coverId&&!LOCAL.has(b.coverId)&&b.assetId&&LOCAL.has(b.assetId)&&!b.plainCover);if(!L.length)return;
+  try{const S=await rpLoadSrc();await dimgPull({books:L.map(b=>({coverId:b.coverId})),imgs:(S&&S.imgs)||{}})}catch(e){}
+  const miss=L.filter(b=>!LOCAL.has(b.coverId)&&b.autoCover===false);if(miss.length)await rpWrite(miss.map(b=>({path:'books/'+b.id,data:{autoCover:true},merge:true})));
+  try{render()}catch(e){}}
+setTimeout(()=>{try{rpBan();rpAuto();rpCoverFix().then(()=>{try{queueCovers(st.books.filter(b=>!b.deleted))}catch(e){}})}catch(e){}},6000);
 window.__dkRp={match:S=>rpMatch(S),run:d=>rpRun(d),auto:()=>rpAuto(),relink:()=>rpRelink(),compact:(d,n)=>rpCompact(d,n),apply:(S,l)=>rpApply(S,l),undo:()=>rpUndo(),card:()=>rpCardHtml()};
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='rvRecFile'&&e.target.files[0]){rvRecoverFile(e.target.files[0]);e.target.value=''}});
 function rvRender(){const pg=$('rvPage'),b=st.books.find(x=>x.id===RV.id);if(!pg||!b)return;const r=b.rv||{};const src=coverSrc(b);
@@ -5155,7 +5164,7 @@ async function driveSync(force){
         await new Promise(x=>setTimeout(x,600));dbkSet('hash',Object.keys(dkDirtyGet()).length?'':dbkHash(dkPayload(dbkData(await backupData()),dimgMap())))}}
     else dbkSet('id','');
     let fixed=0;try{fixed=await dkFix()}catch(e){}if(legacy)f=null;
-    const T0=Date.now();const data0=dbkData(await backupData());const imap=dimgMap();try{if(await dimgPush(data0,imap,force?1000:150))dimgSave(imap)}catch(e){}
+    const T0=Date.now();const data0=dbkData(await backupData());const imap=dimgMap();try{if(await dimgPush(data0,imap,force?1000:500))dimgSave(imap)}catch(e){}
     if(!pulled&&(force||fixed||dimgMissing(data0))){try{await dimgPull({...JSON.parse(data0),imgs:imap});Object.assign(imap,dimgMap())}catch(e){}}
     const data=dkPayload(data0,imap),h=dbkHash(data);
     if(!(st.books||[]).length){dbkSet('hash',h)}
@@ -6933,7 +6942,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v276';
+const DK_VER='v277';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';

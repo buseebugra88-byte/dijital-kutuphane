@@ -340,3 +340,11 @@ html.app-mektup .toast { background: var(--pro-ink); color: var(--pro-surface); 
 :root.dk-tel body.sec-library #secAdd, :root.dk-tel body.sec-library :is(#dkRefresh, #reloadBtn, #gsBtn) { display: none !important; }
 :root.dk-tel:not(.ab-filt) body.sec-library :is(#tabsWrap, .wrap > .tools, #mainArea > aside, #listArea .qm-bar) { display: none !important; }
 :root.dk-tel body.sec-library #secTabs:empty { display: none; }
+
+/* v277: alttaki sayfa paneli şerit açıkken uzunlaşınca elips gibi görünmesin; üstteki yuvarlak düğmeler dar telefonda taşmasın */
+:root:is([data-preset="sade"],.dk-tel) .reader .rfoot { border-radius: 22px !important; }
+:root:is([data-preset="sade"],.dk-tel) .reader .rbar h2 { flex: 1 1 0 !important; min-width: 0 !important; overflow: hidden; }
+@media (max-width: 520px) {
+  :root:is([data-preset="sade"],.dk-tel) .reader .rbar { gap: 6px !important; padding-left: 10px !important; padding-right: 10px !important; flex-wrap: nowrap !important; }
+  :root:is([data-preset="sade"],.dk-tel) .reader .rbar .iconbtn { width: 38px !important; height: 38px !important; min-width: 38px; flex: none; font-size: 16px; }
+}
