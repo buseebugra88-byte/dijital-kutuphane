@@ -1483,6 +1483,7 @@ body .bk .t{font-weight:700}
 .bl-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}.bl-acts .hint{font-size:12.5px}
 .bl-bulk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;padding-top:10px;border-top:1px dashed rgba(127,127,127,.25)}.bl-bulk .hint{font-size:12.5px}
 .bk .blinfo{position:absolute;right:6px;top:6px;width:24px;height:24px;border-radius:12px;border:0;background:var(--paper);cursor:pointer;z-index:3;opacity:.88;display:grid;place-items:center;font-size:12px;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.dk-ph{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 0}.dk-ph{min-width:0}.dk-ph .hint{flex-basis:100%;min-width:0;margin:0;white-space:normal;overflow-wrap:anywhere}.bl-sheet .actions .r{flex-wrap:wrap;justify-content:flex-end}.dk-ph-ok{font-weight:600}
 .bl-sheet{max-width:520px}.bl-sh-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}.bl-sh-top h2{margin:2px 0}.bl-sheet .bl-txt{font-size:15px}
 .bl-sh-top .bk .blinfo,.bl-sh-top .bk .edit,.pick-item .bk .blinfo,.pick-out .bk .blinfo{display:none}
 #ddOv{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(255,248,240,.72);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .15s}
@@ -2047,6 +2048,7 @@ html.oda-acik #rpBan,body.dm-on #rpBan{display:none}
       <span class="exp hint" id="fileHint">20 MB'tan büyük dosyalar otomatik olarak parçalara bölünür.</span>
     </div>
     <div class="f" id="ftField" hidden><label>Dosya türü</label><div class="seg" id="fFT"><button type="button" data-ft="pdf">PDF</button><button type="button" data-ft="epub">EPUB</button></div><span class="exp hint">EPUB kitabın PDF rafında görünüyorsa EPUB'u seçip kaydet.</span></div>
+    <div class="f" id="phField"><label>📱 Telefonda</label><div class="dk-ph" id="phBox" hidden></div></div>
     <div class="f"><label for="fCover">Kapak görseli</label><input id="fCover" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><span class="exp hint" id="coverHint">İstersen bir kapak fotoğrafı yükle; yüklemezsen çizimli bir kapak oluşur.</span><label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="fPlain"> 🙈 Bu kapağı gösterme, sade kapak kullan</label></div>
     <div class="f"><label for="fNote">Notlar</label><textarea id="fNote" placeholder="Düşüncelerin, alıntılar, bölüm planı…"></textarea></div>
     <div class="simrow" id="simRow" hidden></div>
@@ -3175,7 +3177,7 @@ function openForm(b){
   $('fileHint').textContent=!st.assets?'Dosya yükleme bu görünümde kullanılamıyor.':(b&&b.assetId?'Bir dosya zaten ekli. Yenisini seçersen onun yerine geçer. ':'PDF ya da EPUB seç; dosya bu cihazda saklanır.');
   $('fFile').disabled=!st.assets;$('fCover').disabled=!st.assets;
   $('coverHint').textContent=!st.assets?'Görsel yükleme bu görünümde kullanılamıyor.':kind==='pdf'?'Boş bırakırsan kapak PDF\'in ilk sayfasından oluşur.':(b&&b.coverId?'Bir kapak zaten var. Yenisini seçersen onun yerine geçer.':'İstersen bir kapak fotoğrafı yükle; yüklemezsen çizimli bir kapak oluşur.');
-  try{pbReset(b)}catch(e){}setTimeout(()=>{try{turChips()}catch(e){}},0);FTsel=null;{const has=b&&b.kind!=='kitap'&&(b.assetId||b.driveId||(b.parts&&b.parts.length));$('ftField').hidden=!has;if(has){FTsel=isEpubB(b)?'epub':'pdf';$('fFT').querySelectorAll('[data-ft]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.ft===FTsel))}}
+  try{pbReset(b)}catch(e){}setTimeout(()=>{try{turChips()}catch(e){}},0);FTsel=null;{const has=b&&b.kind!=='kitap'&&(b.assetId||b.driveId||(b.parts&&b.parts.length));$('ftField').hidden=!has;try{const pb=$('phBox');pb.dataset.id='';$('phField').hidden=true;if(b){dkPhFill(b,pb).then(()=>{$('phField').hidden=pb.hidden})}}catch(e){}if(has){FTsel=isEpubB(b)?'epub':'pdf';$('fFT').querySelectorAll('[data-ft]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.ft===FTsel))}}
   $('veil').hidden=false;setTimeout(()=>$('fTitle').focus(),30);
 }
 function closeForm(){$('veil').hidden=true;st.editing=null}
@@ -6969,7 +6971,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cmP'){const o=$('cmPv');
 document.addEventListener('keydown',async e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.cmenter!=='appt'||e.isComposing)return;e.preventDefault();const v=t.value.trim();if(!v)return;const c=calmCfg();t.value='';LF.focus='cmAI';await calmSet({appt:[...(c.appt||[]),{id:nbId(),t:v,at:new Date().toISOString()}]});setTimeout(lfForce,150)});
 
 /* ===================== Kitabı tüm cihazlarda açma (Drive) + sürüm güncelleme ===================== */
-const DK_VER='v282';
+const DK_VER='v283';
 function dkLocalOnly(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&!b.driveId&&!b.fileRemoved&&!(b.parts&&b.parts.length>1)}
 function dkHere(b){return dkLocalOnly(b)&&LOCAL.has(b.assetId)}
 const DK_BF='📱 Uygulamadan eklenenler';
@@ -6991,7 +6993,6 @@ async function dkShareBook(b,onP){if(typeof GAUTH==='undefined'||!GAUTH.configur
   if(!id){const bd='dkp'+Date.now();const body=new Blob(['--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name,parents:[folder]})+'\r\n--'+bd+'\r\nContent-Type: '+type+'\r\n\r\n',blob,'\r\n--'+bd+'--']);
     id=(await (await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',1,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body})).json()).id}
   }if(!id)throw{ui:'Drive\'a yüklenemedi.'};try{const m=dkSentMap();m[b.assetId]=id;localStorage.setItem('dk-sent',JSON.stringify(m))}catch(e){}
-  try{const C=await caches.open('dk-books');await C.put('https://dk-offline/drive/'+encodeURIComponent(id),new Response(blob,{headers:{'Content-Type':'application/octet-stream'}}))}catch(e){}
   await st.db.collection('books').doc(b.id).update({source:'drive',driveId:id,fileType:isEpubB(b)?'epub':'pdf',wantDrive:false});Object.assign(b,{source:'drive',driveId:id,wantDrive:false});return id}
 function dkMissingDlg(b){const drive=typeof GAUTH!=='undefined'&&GAUTH.configured&&GAUTH.configured();
   const FT_=isEpubB(b)?'EPUB':'PDF';msModal(`<div class="eyebrow">📄 ${FT_} bu cihazda yok</div><b>${esc(b.title)}</b>
@@ -7011,6 +7012,31 @@ async function dkShareAll(btn){const L=st.books.filter(dkHere);if(!L.length){toa
   btn.disabled=true;let n=0;for(const b of L){btn.textContent=`Yükleniyor ${n+1}/${L.length}: ${b.title.slice(0,24)}…`;try{await dkShareBook(b);n++}catch(e){toast((e&&e.ui)||'Bir kitap yüklenemedi');if(e&&/Drive bağlantısı/.test(e.ui||''))break}}
   btn.textContent=`✓ ${n} kitap artık tüm cihazlarda`;btn.disabled=false}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dk="shareall"]');if(b)dkShareAll(b)});
+/* 📱 Telefona gönder: tek kitabın dosyası Drive'a gider, telefon açınca indirir; telefonda indirilen kopya silinebilir */
+const DKPH_KEY=id=>'https://dk-offline/drive/'+encodeURIComponent(id);
+async function dkPhCached(b){if(!b||!b.driveId)return 0;try{const C=await caches.open('dk-books');const m=await C.match(DKPH_KEY(b.driveId));if(!m)return 0;const n=+(m.headers.get('Content-Length')||0);return n||(await m.blob()).size||1}catch(e){return 0}}
+function dkPhLocal(b){return typeof LOCAL!=='undefined'&&b&&b.assetId&&LOCAL.has(b.assetId)}
+async function dkPhFill(b,el){if(!el||!b)return;el.dataset.id=b.id;const MB=n=>(n/1048576).toFixed(1)+' MB';let h='';
+  if(b.kind==='roman'||b.kind==='kitap'||b.kind==='makale'||!(b.assetId||b.driveId)){el.innerHTML='';el.hidden=true;return}
+  if(b.driveId&&dkPhLocal(b))h=`<span class="dk-ph-ok">✓ Telefonda da açılır</span><span class="hint">Telefonunda kitaba dokununca Drive'dan iner.</span>`;
+  else if(dkHere(b))h=`<button class="btn primary" type="button" data-dkph="send">📱 Telefona gönder</button><span class="hint">Dosya şimdilik sadece bu cihazda${b.fileSize?' ('+MB(b.fileSize)+')':''}. Gönderince telefonunda açılır.</span>`;
+  else if(b.driveId){const n=await dkPhCached(b);if(el.dataset.id!==b.id)return;
+    h=n?`<span class="dk-ph-ok">📥 Bu cihazda${n>1?' ('+MB(n)+')':''}</span><button class="btn" type="button" data-dkph="rm">Bu cihazdan kaldır</button><span class="hint">Kaldırırsan yer açılır; kitap rafında kalır, yeniden açınca tekrar iner.</span>`
+      :`<button class="btn" type="button" data-dkph="dl">📥 Şimdi indir</button><span class="hint">Dosya Drive'da. Kitabı açınca da kendiliğinden iner.</span>`}
+  else if(b.assetId)h=b.wantDrive?`<span class="dk-ph-ok">⏳ İstendi</span><span class="hint">Bilgisayarında uygulama açıkken dosya bir dakika içinde gelir.</span>`
+      :`<button class="btn" type="button" data-dkph="want">💻 Bilgisayarımdan iste</button><span class="hint">Dosya bilgisayarında duruyor. İstersen orada uygulama açıkken buraya gönderilir.</span>`;
+  el.innerHTML=h;el.hidden=!h}
+document.addEventListener('click',async e=>{const x=e.target.closest('[data-dkph]');if(!x)return;const box=x.parentElement,b=st.books.find(k=>k.id===box.dataset.id);if(!b)return;const a=x.dataset.dkph;x.disabled=true;
+  try{if(a==='send'){await dkShareBook(b,m=>{x.textContent=m});toast('📱 Gönderildi, telefonunda açılır');try{if(typeof driveSync==='function')Promise.resolve(driveSync(true)).catch(()=>{})}catch(_){}}
+    else if(a==='dl'){x.textContent='İniyor…';await driveBytes(b);toast('📥 Kitap bu cihaza indi')}
+    else if(a==='rm'){const C=await caches.open('dk-books');await C.delete(DKPH_KEY(b.driveId));toast('Bu cihazdan kaldırıldı')}
+    else if(a==='want'){await st.db.collection('books').doc(b.id).update({wantDrive:true});b.wantDrive=true;try{if(typeof driveSync==='function')Promise.resolve(driveSync(true)).catch(()=>{})}catch(_){}}
+  }catch(err){toast((err&&err.ui)||(typeof driveErr==='function'?driveErr(err):'Olmadı, tekrar dene'));x.disabled=false;return}
+  dkPhFill(b,box)});
+/* bilgisayarda kitabın kendi dosyası varken Drive'a giden kopyası ikinci kez saklanmasın (eskiden saklanıyordu) */
+setTimeout(async()=>{try{if(localStorage.getItem('dk-phdedup')||typeof LOCAL==='undefined'||!st.ready)return;const C=await caches.open('dk-books');let n=0;
+  for(const b of st.books){if(b.driveId&&b.assetId&&LOCAL.has(b.assetId)&&!(b.driveParts&&b.driveParts.length)){if(await C.delete(DKPH_KEY(b.driveId)))n++}}
+  localStorage.setItem('dk-phdedup','1')}catch(e){}},25000);
 
 /* ☁️ yeni eklenen kitaplar kendiliğinden tüm cihazlara gitsin */
 let DKAS={busy:false};
@@ -9635,9 +9661,9 @@ function blSheet(id){const b=st.books.find(x=>x.id===id);if(!b)return;let v=$('b
     v.addEventListener('click',e=>{if(e.target===v||e.target.closest('[data-blclose]')){v.hidden=true;return}
       const r=e.target.closest('[data-blread]');if(r){v.hidden=true;bkOpen(r.dataset.blread);return}
       const ed=e.target.closest('[data-bledit]');if(ed){v.hidden=true;openForm(st.books.find(x=>x.id===ed.dataset.bledit))}})}
-  v.innerHTML=`<div class="panel bl-sheet" role="dialog" aria-label="${esc(b.title)} tanıtımı"><div class="bl-sh-top">${bookHtml(b)}<div><div class="eyebrow">${esc(b.shelf||'Rafsız')}</div><h2>${esc(b.title)}</h2><div class="hint">${esc(b.author||'')}${b.pages?' · '+b.pages+' sayfa':''}</div></div></div>${blShow(b,40)}
+  v.innerHTML=`<div class="panel bl-sheet" role="dialog" aria-label="${esc(b.title)} tanıtımı"><div class="bl-sh-top">${bookHtml(b)}<div><div class="eyebrow">${esc(b.shelf||'Rafsız')}</div><h2>${esc(b.title)}</h2><div class="hint">${esc(b.author||'')}${b.pages?' · '+b.pages+' sayfa':''}</div></div></div>${blShow(b,40)}<div class="dk-ph" id="blPh" hidden></div>
     <div class="actions"><span></span><div class="r"><button class="btn" type="button" data-blclose>Kapat</button>${b.kind!=='roman'&&b.kind!=='makale'?`<button class="btn" type="button" data-pin="${b.id}">📌 ${b.pinned?'Sabitlemeyi kaldır':'Okuduğum kitap yap'}</button>`:''}${BS()&&b.kind!=='roman'&&b.kind!=='makale'?`<button class="btn" type="button" data-simai="${b.id}">✨ Benzerleri</button>`:''}<button class="btn" type="button" data-bledit="${b.id}">Düzenle</button>${hasFile(b)?`<button class="btn primary" type="button" data-blread="${b.id}">Okumaya başla</button>`:''}</div></div></div>`;
-  v.hidden=false;setTimeout(()=>blFix(v),0)}
+  v.hidden=false;setTimeout(()=>blFix(v),0);try{dkPhFill(b,$('blPh'))}catch(e){}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('blVeil')&&!$('blVeil').hidden)$('blVeil').hidden=true});
 
 /* ===== Dosyanın içinden konu: EPUB tanıtımı, PDF arka kapağı, yoksa kitabın ilk satırları ===== */
@@ -10527,7 +10553,7 @@ async function uploadPdfToDriveParts(file,onStep){
 }
 async function bookBytes(b){
   if(b.source==='drive'&&b.driveParts&&b.driveParts.length)return driveBytes({driveId:b.driveParts[0].id});
-  if(b.source==='drive'){const u=await driveBytes(b);return isEpubB(b)?epubRaw(u):u}
+  if(b.source==='drive'&&!(b.assetId&&typeof LOCAL!=='undefined'&&LOCAL.has(b.assetId))){const u=await driveBytes(b);return isEpubB(b)?epubRaw(u):u}
   const res=await LOCAL.fetchAsset(b.assetId);if(!res.ok)throw new Error('fetch');
   const u8=new Uint8Array(await res.arrayBuffer());
   if(b.fileType==='epub'||isEpubB(b)){const raw=epubRaw(u8);
